@@ -234,6 +234,30 @@ export const RESPONSE_TRANSLATIONS: Record<string, ResponseTranslation> = {
     'Sélectionnez une note de 0 à 10 pour envoyer l’enquête',
     'Seleziona un punteggio da 0 a 10 per inviare il sondaggio',
   ],
+  'Parámetros inválidos para SSO Giantucchi': [
+    'Invalid parameters for Giantucchi SSO',
+    'Parâmetros inválidos para o SSO Giantucchi',
+    'Paramètres invalides pour le SSO Giantucchi',
+    'Parametri non validi per il SSO Giantucchi',
+  ],
+  'No se pudo identificar la cuenta en sb.giantucchi.com': [
+    'Could not identify the account on sb.giantucchi.com',
+    'Não foi possível identificar a conta em sb.giantucchi.com',
+    "Impossible d'identifier le compte sur sb.giantucchi.com",
+    "Impossibile identificare l'account su sb.giantucchi.com",
+  ],
+  'Credenciales inválidas o usuario no registrado en Giantucchi (sb.giantucchi.com)': [
+    'Invalid credentials or user not registered in Giantucchi (sb.giantucchi.com)',
+    'Credenciais inválidas ou usuário não registrado na Giantucchi (sb.giantucchi.com)',
+    'Identifiants invalides ou utilisateur non enregistré sur Giantucchi (sb.giantucchi.com)',
+    'Credenziali non valide o utente non registrato su Giantucchi (sb.giantucchi.com)',
+  ],
+  'Tu cuenta corporativa de Giantucchi está suspendida. Contacta a gerencia@giantucchi.com': [
+    'Your Giantucchi corporate account is suspended. Contact gerencia@giantucchi.com',
+    'Sua conta corporativa da Giantucchi está suspensa. Entre em contato com gerencia@giantucchi.com',
+    'Votre compte professionnel Giantucchi est suspendu. Contactez gerencia@giantucchi.com',
+    'Il tuo account aziendale Giantucchi è sospeso. Contatta gerencia@giantucchi.com',
+  ],
 };
 
 /** Mensajes con datos variables: patrón sobre el texto en español y traducciones [en, pt, fr, it]. */
