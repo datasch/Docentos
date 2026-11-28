@@ -248,7 +248,11 @@
     "twoFactorHint": "Sans votre téléphone ? Entrez un de vos codes de secours.",
     "backToLogin": "Retour à la connexion",
     "sendResetLink": "Envoyer le lien de réinitialisation",
-    "saveNewPassword": "Enregistrer le nouveau mot de passe"
+    "saveNewPassword": "Enregistrer le nouveau mot de passe",
+    "ssoButtonTitle": "Se connecter avec Giantucchi SSO",
+    "ssoProviderHost": "sb.giantucchi.com",
+    "ssoButtonSubtitle": "Staff (Étudiant VIP) et Mentees avec accès direct",
+    "ssoOrLocal": "ou avec des identifiants locaux"
   },
   "certificates": {
     "title": "Certificats obtenus",

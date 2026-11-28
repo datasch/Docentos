@@ -248,7 +248,11 @@
     "twoFactorHint": "Telefono non a portata di mano? Inserisci uno dei tuoi codici di recupero.",
     "backToLogin": "Torna all’accesso",
     "sendResetLink": "Invia Link di Recupero",
-    "saveNewPassword": "Salva Nuova Password"
+    "saveNewPassword": "Salva Nuova Password",
+    "ssoButtonTitle": "Accedi con Giantucchi SSO",
+    "ssoProviderHost": "sb.giantucchi.com",
+    "ssoButtonSubtitle": "Staff (Studente VIP) e Mentee con accesso diretto",
+    "ssoOrLocal": "o con credenziali locali"
   },
   "certificates": {
     "title": "Certificati conseguiti",

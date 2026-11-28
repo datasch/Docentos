@@ -319,18 +319,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="w-full py-3 px-4 bg-gradient-to-r from-cyan-950/40 via-surface to-purple-950/40 hover:from-cyan-900/50 hover:to-purple-900/50 border border-cyan-500/40 hover:border-cyan-400 text-ink rounded-xl shadow-lg transition-all flex items-center justify-between group cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-black text-sm group-hover:scale-105 transition-transform shadow-inner">
+                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-black text-sm group-hover:scale-105 transition-transform shadow-inner" aria-hidden="true">
                   G
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-extrabold text-ink flex items-center gap-2">
-                    <span>Iniciar con Giantucchi SSO</span>
+                    <span>{t('auth.ssoButtonTitle', 'Iniciar con Giantucchi SSO')}</span>
                     <span className="text-[9px] px-1.5 py-0.5 bg-cyan-500/20 text-cyan-300 font-mono rounded border border-cyan-500/30">
-                      sb.giantucchi.com
+                      {t('auth.ssoProviderHost', 'sb.giantucchi.com')}
                     </span>
                   </div>
                   <div className="text-[10px] text-ink-muted">
-                    Staff (Estudiante VIP) y Mentees con acceso directo
+                    {t('auth.ssoButtonSubtitle', 'Staff (Estudiante VIP) y Mentees con acceso directo')}
                   </div>
                 </div>
               </div>
@@ -340,7 +340,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div className="flex items-center gap-3 my-4">
               <div className="h-px bg-line flex-1" />
               <span className="text-[10px] font-bold text-ink-muted uppercase tracking-widest">
-                o con credenciales locales
+                {t('auth.ssoOrLocal', 'o con credenciales locales')}
               </span>
               <div className="h-px bg-line flex-1" />
             </div>
