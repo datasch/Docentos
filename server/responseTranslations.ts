@@ -258,6 +258,12 @@ export const RESPONSE_TRANSLATIONS: Record<string, ResponseTranslation> = {
     'Votre compte professionnel Giantucchi est suspendu. Contactez gerencia@giantucchi.com',
     'Il tuo account aziendale Giantucchi è sospeso. Contatta gerencia@giantucchi.com',
   ],
+  'Se requiere un token de sesión válido o correo y contraseña.': [
+    'A valid session token or email and password are required.',
+    'É necessário um token de sessão válido ou e-mail e senha.',
+    'Un jeton de session valide ou un e-mail et un mot de passe sont requis.',
+    'È richiesto un token di sessione valido oppure e-mail e password.',
+  ],
 };
 
 /** Mensajes con datos variables: patrón sobre el texto en español y traducciones [en, pt, fr, it]. */

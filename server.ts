@@ -633,11 +633,15 @@ async function emitMedusaSignal(subject: string, verb: string, object: string, c
   }
 }
 
-const ssoSchema = z.object({
-  email: z.string().email('Formato de email inválido').optional(),
-  password: z.string().optional(),
-  accessToken: z.string().optional(),
-});
+const ssoSchema = z
+  .object({
+    email: z.string().email('Formato de email inválido').optional(),
+    password: z.string().min(1).optional(),
+    accessToken: z.string().min(1).optional(),
+  })
+  .refine((data) => Boolean(data.accessToken) || (Boolean(data.email) && Boolean(data.password)), {
+    message: 'Se requiere un token de sesión válido o correo y contraseña.',
+  });
 
 /**
  * Mapeo oficial de roles de Giantucchi Ecosistema a DocentOS LMS
@@ -3019,11 +3023,15 @@ app.post(
       }
     }
 
-    // 3. Resolución de Perfil en la Base de Datos de sb.giantucchi.com
-    const targetEmail = authUser?.email || email;
-    if (!targetEmail) {
-      return res.status(401).json({ error: 'No se pudo identificar la cuenta en Giantucchi' });
+    // Nunca permitir acceso sin autenticación verificada (token válido o email + contraseña válidos)
+    if (!authUser || !authUser.email) {
+      return res.status(401).json({
+        error: 'Credenciales inválidas o usuario no registrado en Giantucchi',
+      });
     }
+
+    // 3. Resolución de Perfil en la Base de Datos de Giantucchi
+    const targetEmail = authUser.email;
 
     let profileUrl = `${SUPABASE_URL}/rest/v1/profiles?email=eq.${encodeURIComponent(targetEmail)}&select=*`;
     if (authUser?.id) {
@@ -3045,7 +3053,7 @@ app.post(
       }
     }
 
-    if (!authUser && !profileData) {
+    if (!authUser) {
       return res.status(401).json({
         error: 'Credenciales inválidas o usuario no registrado en Giantucchi',
       });

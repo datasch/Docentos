@@ -199,7 +199,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         // Ignorar fallo de parseo
       }
 
-      if (!detectedToken && !email.trim()) {
+      if (!detectedToken && (!email.trim() || !password)) {
         throw new Error('Ingresa tu correo institucional (@giantucchi.com o correo personal) y tu contraseña para iniciar con Giantucchi');
       }
 
