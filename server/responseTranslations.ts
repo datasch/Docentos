@@ -234,23 +234,23 @@ export const RESPONSE_TRANSLATIONS: Record<string, ResponseTranslation> = {
     'Sélectionnez une note de 0 à 10 pour envoyer l’enquête',
     'Seleziona un punteggio da 0 a 10 per inviare il sondaggio',
   ],
-  'Parámetros inválidos para SSO Giantucchi': [
-    'Invalid parameters for Giantucchi SSO',
-    'Parâmetros inválidos para o SSO Giantucchi',
-    'Paramètres invalides pour le SSO Giantucchi',
-    'Parametri non validi per il SSO Giantucchi',
+  'Parámetros inválidos para iniciar sesión con Giantucchi': [
+    'Invalid parameters to sign in with Giantucchi',
+    'Parâmetros inválidos para entrar com Giantucchi',
+    'Paramètres invalides pour se connecter avec Giantucchi',
+    'Parametri non validi per accedere con Giantucchi',
   ],
-  'No se pudo identificar la cuenta en sb.giantucchi.com': [
-    'Could not identify the account on sb.giantucchi.com',
-    'Não foi possível identificar a conta em sb.giantucchi.com',
-    "Impossible d'identifier le compte sur sb.giantucchi.com",
-    "Impossibile identificare l'account su sb.giantucchi.com",
+  'No se pudo identificar la cuenta en Giantucchi': [
+    'Could not identify the account in Giantucchi',
+    'Não foi possível identificar a conta na Giantucchi',
+    "Impossible d'identifier le compte sur Giantucchi",
+    "Impossibile identificare l'account su Giantucchi",
   ],
-  'Credenciales inválidas o usuario no registrado en Giantucchi (sb.giantucchi.com)': [
-    'Invalid credentials or user not registered in Giantucchi (sb.giantucchi.com)',
-    'Credenciais inválidas ou usuário não registrado na Giantucchi (sb.giantucchi.com)',
-    'Identifiants invalides ou utilisateur non enregistré sur Giantucchi (sb.giantucchi.com)',
-    'Credenziali non valide o utente non registrato su Giantucchi (sb.giantucchi.com)',
+  'Credenciales inválidas o usuario no registrado en Giantucchi': [
+    'Invalid credentials or user not registered in Giantucchi',
+    'Credenciais inválidas ou usuário não registrado na Giantucchi',
+    'Identifiants invalides ou utilisateur non enregistré sur Giantucchi',
+    'Credenziali non valide o utente non registrato su Giantucchi',
   ],
   'Tu cuenta corporativa de Giantucchi está suspendida. Contacta a gerencia@giantucchi.com': [
     'Your Giantucchi corporate account is suspended. Contact gerencia@giantucchi.com',

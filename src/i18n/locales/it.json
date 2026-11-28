@@ -249,9 +249,7 @@
     "backToLogin": "Torna all’accesso",
     "sendResetLink": "Invia Link di Recupero",
     "saveNewPassword": "Salva Nuova Password",
-    "ssoButtonTitle": "Accedi con Giantucchi SSO",
-    "ssoProviderHost": "sb.giantucchi.com",
-    "ssoButtonSubtitle": "Staff (Studente VIP) e Mentee con accesso diretto",
+    "ssoButtonTitle": "Accedi con Giantucchi",
     "ssoOrLocal": "o con credenziali locali"
   },
   "certificates": {

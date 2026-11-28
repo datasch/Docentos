@@ -788,7 +788,7 @@ app.get(
         users,
         courses,
         sso: {
-          provider: 'Giantucchi SSO (sb.giantucchi.com)',
+          provider: 'Giantucchi',
           status: 'active',
           roleMappings: {
             mentee: 'MENTEE',
@@ -805,7 +805,7 @@ app.get(
         database: 'disconnected',
         error: error?.message || 'Database unreachable',
         sso: {
-          provider: 'Giantucchi SSO (sb.giantucchi.com)',
+          provider: 'Giantucchi',
           status: 'active',
         },
         ...getReleaseMetadata(),
@@ -2976,7 +2976,7 @@ app.post(
     const parsed = ssoSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: 'Parámetros inválidos para SSO Giantucchi',
+        error: 'Parámetros inválidos para iniciar sesión con Giantucchi',
         details: parsed.error.issues.map((i) => i.message),
       });
     }
@@ -3022,7 +3022,7 @@ app.post(
     // 3. Resolución de Perfil en la Base de Datos de sb.giantucchi.com
     const targetEmail = authUser?.email || email;
     if (!targetEmail) {
-      return res.status(401).json({ error: 'No se pudo identificar la cuenta en sb.giantucchi.com' });
+      return res.status(401).json({ error: 'No se pudo identificar la cuenta en Giantucchi' });
     }
 
     let profileUrl = `${SUPABASE_URL}/rest/v1/profiles?email=eq.${encodeURIComponent(targetEmail)}&select=*`;
@@ -3047,7 +3047,7 @@ app.post(
 
     if (!authUser && !profileData) {
       return res.status(401).json({
-        error: 'Credenciales inválidas o usuario no registrado en Giantucchi (sb.giantucchi.com)',
+        error: 'Credenciales inválidas o usuario no registrado en Giantucchi',
       });
     }
 
@@ -3122,7 +3122,7 @@ app.post(
       user: toRuntimeUser(user),
       redirectPath: redirectPathForRole(user.role),
       token,
-      ssoProvider: 'Giantucchi Supabase (sb.giantucchi.com)',
+      ssoProvider: 'Giantucchi',
       assignedRoleName: roleDisplayName,
     });
   }),

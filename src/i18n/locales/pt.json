@@ -249,9 +249,7 @@
     "backToLogin": "Voltar ao login",
     "sendResetLink": "Enviar Link de Recuperação",
     "saveNewPassword": "Salvar Nova Senha",
-    "ssoButtonTitle": "Entrar com Giantucchi SSO",
-    "ssoProviderHost": "sb.giantucchi.com",
-    "ssoButtonSubtitle": "Staff (Estudante VIP) e Mentees com acesso direto",
+    "ssoButtonTitle": "Entrar com Giantucchi",
     "ssoOrLocal": "ou com credenciais locais"
   },
   "certificates": {

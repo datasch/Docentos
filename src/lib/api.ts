@@ -137,7 +137,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Error al autenticar mediante SSO Giantucchi');
+      throw new Error(err.error || 'Error al autenticar con Giantucchi');
     }
     return res.json();
   },

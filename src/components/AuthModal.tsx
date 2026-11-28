@@ -200,7 +200,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
 
       if (!detectedToken && !email.trim()) {
-        throw new Error('Ingresa tu correo institucional (@giantucchi.com o registrado en sb.giantucchi.com) y tu contraseña para iniciar con Giantucchi SSO.');
+        throw new Error('Ingresa tu correo institucional (@giantucchi.com o correo personal) y tu contraseña para iniciar con Giantucchi');
       }
 
       const res = await api.ssoGiantucchi({
@@ -214,7 +214,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } catch (err: any) {
-      setError(err.message || 'Error al conectar con Giantucchi SSO');
+      setError(err.message || 'Error al iniciar sesión con Giantucchi');
     } finally {
       setLoading(false);
     }
@@ -309,7 +309,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </button>
         </div>}
 
-        {/* Botón Destacado: Giantucchi SSO (sb.giantucchi.com) */}
+        {/* Botón Destacado: Iniciar sesión con Giantucchi */}
         {!recoveryMode && !twoFactorChallenge && (
           <div className="mb-5">
             <button
@@ -319,20 +319,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="w-full py-3 px-4 bg-gradient-to-r from-cyan-950/40 via-surface to-purple-950/40 hover:from-cyan-900/50 hover:to-purple-900/50 border border-cyan-500/40 hover:border-cyan-400 text-ink rounded-xl shadow-lg transition-all flex items-center justify-between group cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-black text-sm group-hover:scale-105 transition-transform shadow-inner" aria-hidden="true">
-                  G
-                </div>
-                <div className="text-left">
-                  <div className="text-xs font-extrabold text-ink flex items-center gap-2">
-                    <span>{t('auth.ssoButtonTitle', 'Iniciar con Giantucchi SSO')}</span>
-                    <span className="text-[9px] px-1.5 py-0.5 bg-cyan-500/20 text-cyan-300 font-mono rounded border border-cyan-500/30">
-                      {t('auth.ssoProviderHost', 'sb.giantucchi.com')}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-ink-muted">
-                    {t('auth.ssoButtonSubtitle', 'Staff (Estudiante VIP) y Mentees con acceso directo')}
-                  </div>
-                </div>
+                <img
+                  src="/logo-64.avif"
+                  alt=""
+                  className="w-7 h-7 rounded-md object-contain group-hover:scale-105 transition-transform"
+                />
+                <span className="text-xs font-extrabold text-ink">
+                  {t('auth.ssoButtonTitle', 'Iniciar sesión con Giantucchi')}
+                </span>
               </div>
               <ArrowRight className="w-4 h-4 text-cyan-400 group-hover:translate-x-1 transition-transform" />
             </button>
