@@ -12,7 +12,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { Lock, Mail, User as UserIcon, X, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, User as UserIcon, X, AlertCircle, ShieldCheck, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { ApiRequestError } from '../lib/apiRequest';
 import { User } from '../types';
@@ -176,6 +176,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const handleGiantucchiSSO = async () => {
+    setError(null);
+    setLoading(true);
+
+    try {
+      // 1. Detectar si existe token de sesión previo en localStorage (Supabase / Giantucchi Universe)
+      let detectedToken: string | undefined;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (k.includes('sb-') || k.includes('supabase') || k.includes('giantucchi')) {
+            const raw = localStorage.getItem(k);
+            if (raw && raw.includes('access_token')) {
+              const parsed = JSON.parse(raw);
+              detectedToken = parsed.access_token || parsed.currentSession?.access_token;
+              if (detectedToken) break;
+            }
+          }
+        }
+      } catch {
+        // Ignorar fallo de parseo
+      }
+
+      if (!detectedToken && !email.trim()) {
+        throw new Error('Ingresa tu correo institucional (@giantucchi.com o registrado en sb.giantucchi.com) y tu contraseña para iniciar con Giantucchi SSO.');
+      }
+
+      const res = await api.ssoGiantucchi({
+        email: email.trim() || undefined,
+        password: password || undefined,
+        accessToken: detectedToken,
+      });
+
+      if (res.user && res.redirectPath) {
+        onSuccess(res.user, res.redirectPath);
+        onClose();
+      }
+    } catch (err: any) {
+      setError(err.message || 'Error al conectar con Giantucchi SSO');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black/75 animate-fade-in"
@@ -264,6 +308,44 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {t('auth.registerTab', 'Registrarse')}
           </button>
         </div>}
+
+        {/* Botón Destacado: Giantucchi SSO (sb.giantucchi.com) */}
+        {!recoveryMode && !twoFactorChallenge && (
+          <div className="mb-5">
+            <button
+              type="button"
+              onClick={handleGiantucchiSSO}
+              disabled={loading}
+              className="w-full py-3 px-4 bg-gradient-to-r from-cyan-950/40 via-surface to-purple-950/40 hover:from-cyan-900/50 hover:to-purple-900/50 border border-cyan-500/40 hover:border-cyan-400 text-ink rounded-xl shadow-lg transition-all flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-black text-sm group-hover:scale-105 transition-transform shadow-inner">
+                  G
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-extrabold text-ink flex items-center gap-2">
+                    <span>Iniciar con Giantucchi SSO</span>
+                    <span className="text-[9px] px-1.5 py-0.5 bg-cyan-500/20 text-cyan-300 font-mono rounded border border-cyan-500/30">
+                      sb.giantucchi.com
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-ink-muted">
+                    Staff (Estudiante VIP) y Mentees con acceso directo
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-cyan-400 group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <div className="flex items-center gap-3 my-4">
+              <div className="h-px bg-line flex-1" />
+              <span className="text-[10px] font-bold text-ink-muted uppercase tracking-widest">
+                o con credenciales locales
+              </span>
+              <div className="h-px bg-line flex-1" />
+            </div>
+          </div>
+        )}
 
         {/* Error Notification */}
         {error && (

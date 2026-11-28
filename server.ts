@@ -592,6 +592,81 @@ async function deliverPasswordReset(
   return exposeLocalToken ? { resetToken: token, resetUrl } : {};
 }
 
+/**
+ * Emisión de señales exploratorias hacia Medusa OS (gu-medusa) y Giantucchi Universe
+ */
+async function emitMedusaSignal(subject: string, verb: string, object: string, context: Record<string, any>) {
+  const signalEndpoints = [
+    process.env.MEDUSA_SIGNALS_URL,
+    'http://gu-gateway:8088/log',
+    'http://127.0.0.1:8088/log',
+    'https://giantucchi.com/log',
+  ].filter(Boolean) as string[];
+
+  const payload = {
+    subject,
+    verb,
+    object,
+    context: {
+      ...context,
+      source: 'docentos.giantucchi.com',
+      service: 'docentos-lms',
+      ts: new Date().toISOString(),
+    },
+  };
+
+  for (const url of signalEndpoints) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2000);
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      break;
+    } catch {
+      // No bloqueante
+    }
+  }
+}
+
+const ssoSchema = z.object({
+  email: z.string().email('Formato de email inválido').optional(),
+  password: z.string().optional(),
+  accessToken: z.string().optional(),
+});
+
+/**
+ * Mapeo oficial de roles de Giantucchi Ecosistema a DocentOS LMS
+ * Regla:
+ * - mentee -> MENTEE
+ * - staff / colaborador -> VIP (Estudiante VIP con bypass total de cursos)
+ * - admin / manager / ceo -> ADMIN
+ * - otros -> PUBLIC_USER
+ */
+function mapGiantucchiRole(profile: any): UserRole {
+  const role = (profile?.role || '').toLowerCase();
+  const userType = (profile?.user_type || '').toLowerCase();
+  const isSuperAdmin = Boolean(profile?.is_super_admin);
+
+  if (isSuperAdmin || role === 'admin' || role === 'manager' || role === 'ceo') {
+    return 'ADMIN';
+  }
+  if (userType === 'mentee' || role === 'mentee') {
+    return 'MENTEE';
+  }
+  if (role === 'staff' || userType === 'staff' || userType === 'desarrollador') {
+    return 'VIP'; // Estudiante VIP (acceso total a la plataforma sin muro de pago)
+  }
+  if (role === 'mentor') {
+    return 'MENTOR';
+  }
+  return 'PUBLIC_USER';
+}
+
 // Sin proxy declarado no se confia en X-Forwarded-For: de lo contrario, un
 // cliente directo puede falsear su IP y esquivar los limitadores de intentos.
 app.set('trust proxy', config.TRUST_PROXY);
@@ -661,6 +736,7 @@ app.use(function (err: any, _req: Request, res: Response, next: NextFunction) {
 app.use('/api', requireSameOrigin);
 
 app.use('/api/auth/login', securityLimits.login);
+app.use('/api/auth/sso/giantucchi', securityLimits.login);
 app.use('/api/auth/register', securityLimits.register);
 app.use('/api/auth/2fa/verify', securityLimits.twoFactor);
 app.use('/api/auth/password/forgot', securityLimits.forgot);
@@ -706,17 +782,32 @@ app.get(
       const [users, courses] = await Promise.all([prisma.user.count(), prisma.course.count()]);
       res.json({
         status: 'ok',
+        service: 'docentos',
         database: 'postgresql',
         connected: true,
         users,
         courses,
+        sso: {
+          provider: 'Giantucchi SSO (sb.giantucchi.com)',
+          status: 'active',
+          roleMappings: {
+            mentee: 'MENTEE',
+            staff: 'VIP (Estudiante VIP - Full Course Access)',
+            manager_admin: 'ADMIN',
+          },
+        },
         ...getReleaseMetadata(),
       });
     } catch (error: any) {
       res.status(503).json({
         status: 'error',
+        service: 'docentos',
         database: 'disconnected',
         error: error?.message || 'Database unreachable',
+        sso: {
+          provider: 'Giantucchi SSO (sb.giantucchi.com)',
+          status: 'active',
+        },
         ...getReleaseMetadata(),
       });
     }
@@ -2875,6 +2966,165 @@ app.put(
       data: { price: Math.max(0, Number(req.body.price) || 0) },
     });
     res.json({ success: true, course });
+  }),
+);
+
+// Single Sign-On (SSO) oficial con la base de datos de Giantucchi (sb.giantucchi.com)
+app.post(
+  '/api/auth/sso/giantucchi',
+  asyncRoute(async (req, res) => {
+    const parsed = ssoSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parámetros inválidos para SSO Giantucchi',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+
+    const { email, password, accessToken } = parsed.data;
+    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://sb.giantucchi.com';
+    const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0NDAwOTY1LCJleHAiOjIxMDk3NjA5NjV9.2tESYbEE8c-oXvPRb-Uo-9DUuceElLJjz3BSoA99TXM';
+    const SUPABASE_SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTQ0MDA5NjUsImV4cCI6MjEwOTc2MDk2NX0.FrBQRfhW-aB0Gq9b52Aa4zxEYSG1Ybv80R1nYaR2kzo';
+
+    let authUser: any = null;
+    let tokenToUse = accessToken;
+
+    // 1. Si se envía un token de acceso Supabase pre-existente, validarlo
+    if (tokenToUse) {
+      const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: {
+          Authorization: `Bearer ${tokenToUse}`,
+          apikey: SUPABASE_ANON,
+        },
+      });
+      if (userRes.ok) {
+        authUser = await userRes.json();
+      }
+    }
+
+    // 2. Si se envían email y password, autenticar con Supabase Auth
+    if (!authUser && email && password) {
+      const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON,
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      if (loginRes.ok) {
+        const loginData = await loginRes.json();
+        tokenToUse = loginData.access_token;
+        authUser = loginData.user;
+      }
+    }
+
+    // 3. Resolución de Perfil en la Base de Datos de sb.giantucchi.com
+    const targetEmail = authUser?.email || email;
+    if (!targetEmail) {
+      return res.status(401).json({ error: 'No se pudo identificar la cuenta en sb.giantucchi.com' });
+    }
+
+    let profileUrl = `${SUPABASE_URL}/rest/v1/profiles?email=eq.${encodeURIComponent(targetEmail)}&select=*`;
+    if (authUser?.id) {
+      profileUrl = `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=*`;
+    }
+
+    const profileRes = await fetch(profileUrl, {
+      headers: {
+        Authorization: `Bearer ${SUPABASE_SERVICE}`,
+        apikey: SUPABASE_SERVICE,
+      },
+    });
+
+    let profileData: any = null;
+    if (profileRes.ok) {
+      const profiles = await profileRes.json();
+      if (Array.isArray(profiles) && profiles.length > 0) {
+        profileData = profiles[0];
+      }
+    }
+
+    if (!authUser && !profileData) {
+      return res.status(401).json({
+        error: 'Credenciales inválidas o usuario no registrado en Giantucchi (sb.giantucchi.com)',
+      });
+    }
+
+    if (profileData && profileData.status === 'suspended') {
+      return res.status(403).json({
+        error: 'Tu cuenta corporativa de Giantucchi está suspendida. Contacta a gerencia@giantucchi.com',
+      });
+    }
+
+    // 4. Mapeo de Roles automático para Docentos
+    const mappedRole = mapGiantucchiRole(profileData || authUser);
+    const resolvedEmail = (profileData?.email || authUser?.email || targetEmail).toLowerCase();
+    const resolvedName = profileData?.full_name?.trim() || authUser?.user_metadata?.full_name || resolvedEmail.split('@')[0];
+    const avatarUrl = profileData?.avatar_url || authUser?.user_metadata?.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80';
+
+    // 5. Persistencia y sincronización directa con PostgreSQL (Prisma)
+    const user = await prisma.user.upsert({
+      where: { email: resolvedEmail },
+      update: {
+        name: resolvedName,
+        role: mappedRole,
+        avatarUrl,
+        isActive: true,
+      },
+      create: {
+        email: resolvedEmail,
+        name: resolvedName,
+        role: mappedRole,
+        avatarUrl,
+        isActive: true,
+      },
+    });
+
+    // 6. Creación de Sesión segura y Cookie HttpOnly
+    await revokeRequestSession(req);
+    const { token } = await createUserSession(user.id, req);
+    setSessionCookie(res, token);
+
+    await recordAuditEvent(req, {
+      actorUserId: user.id,
+      action: 'auth.sso_login_succeeded',
+      targetType: 'User',
+      targetId: user.id,
+      metadata: {
+        ssoProvider: 'sb.giantucchi.com',
+        mappedRole: user.role,
+        giantucchiRole: profileData?.role,
+        giantucchiUserType: profileData?.user_type,
+      },
+    });
+
+    // 7. Señal a Medusa OS / Gateway para trazabilidad
+    await emitMedusaSignal(`user:${user.id}`, 'sso_login', 'docentos:lms', {
+      email: resolvedEmail,
+      role: mappedRole,
+      giantucchi_role: profileData?.role,
+      giantucchi_user_type: profileData?.user_type,
+      sso_provider: 'sb.giantucchi.com',
+    });
+
+    const roleDisplayName =
+      user.role === 'VIP'
+        ? 'Estudiante VIP (Personal Staff Giantucchi)'
+        : user.role === 'MENTEE'
+        ? 'Mentee Giantucchi'
+        : user.role === 'ADMIN'
+        ? 'Administrador Giantucchi'
+        : 'Usuario de la Plataforma';
+
+    res.json({
+      success: true,
+      user: toRuntimeUser(user),
+      redirectPath: redirectPathForRole(user.role),
+      token,
+      ssoProvider: 'Giantucchi Supabase (sb.giantucchi.com)',
+      assignedRoleName: roleDisplayName,
+    });
   }),
 );
 

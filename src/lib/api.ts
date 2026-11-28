@@ -125,6 +125,24 @@ export const api = {
 
   // User & Auth
   /**
+   * Inicia sesión con Single Sign-On (SSO) de Giantucchi (sb.giantucchi.com)
+   * Valida credenciales corporativas o token de sesión y sincroniza automáticamente
+   * los roles de staff (Estudiante VIP con bypass total) y mentee en PostgreSQL.
+   */
+  async ssoGiantucchi(credentials: { email?: string; password?: string; accessToken?: string }): Promise<LoginResponse & { ssoProvider?: string; assignedRoleName?: string }> {
+    const res = await fetch('/api/auth/sso/giantucchi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Error al autenticar mediante SSO Giantucchi');
+    }
+    return res.json();
+  },
+
+  /**
    * Inicia sesion.
    *
    * Con verificacion en dos pasos activa la respuesta **no trae usuario**:
