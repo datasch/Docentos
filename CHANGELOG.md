@@ -12,6 +12,24 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.1.9] - 2026-11-30
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Encuesta NPS integrada dentro del visor de cursos:** reemplaza el modal emergente por una tarjeta inline con escala visual de 1 a 5 estrellas (equivalente a puntaje NPS 0–10), selección rápida por teclado (`1`–`5`) y etiquetas de perfil y objetivo al inicio del curso.
+- **Promedio agrupado por curso y detalle interactivo por etapa en Admin → NPS:** en el detalle de cada estudiante, cada curso aparece una sola vez con el promedio NPS de las etapas respondidas (1, 2 o 3) y botones por etapa (`Inicio`, `Mitad`, `Final`) para inspeccionar el puntaje, comentario y fecha de cada etapa individualmente.
+
+### Changed
+
+- **Obligatoriedad selectiva de las encuestas NPS:** solo la encuesta final al completar el 100 % del curso es obligatoria; las encuestas de inicio y mitad son opcionales.
+- **Pausa y bloqueo del reproductor durante la encuesta:** mientras la encuesta NPS está visible en pantalla, el reproductor pausa automáticamente el video (nativo o YouTube) y bloquea atajos de teclado e interacción hasta completarla u omitirla.
+
+### Fixed
+
+- **Tarjetas duplicadas por curso en el detalle NPS del alumno:** cursos evaluados en más de una etapa (por ejemplo, Mitad y Final) ya no se repiten como tarjetas separadas en el panel lateral de administración.
+
 ## [2.1.5] - 2026-11-27
 
 **No migra el esquema de base de datos.**
