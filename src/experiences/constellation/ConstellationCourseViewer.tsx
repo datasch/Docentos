@@ -7,7 +7,6 @@ import { ConstellationCosmicPath } from './ConstellationCosmicPath';
 import { api } from '../../lib/api';
 import { LESSON_FOCUS_EVENT, readLessonFocus, type LessonFocus } from '../../lib/useNotifications';
 import { CourseShareButton } from '../../components/CourseShareButton';
-import { CourseNpsModal } from '../../components/CourseNpsModal';
 import { resolveCourseNpsStage, type CourseNpsStage } from '../../lib/courseNps';
 import { syncModuleQuizCounts, quizzesPluginEngine, getModuleQuestionCount } from '../../plugins/QuizzesPlugin';
 import { pluginManager } from '../../plugins/PluginManager';
@@ -52,11 +51,8 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
   const [npsEligible, setNpsEligible] = useState(false);
   const [npsStatusLoaded, setNpsStatusLoaded] = useState(false);
   const [resolvedNpsStages, setResolvedNpsStages] = useState<CourseNpsStage[]>([]);
-  const [activeNpsStage, setActiveNpsStage] = useState<CourseNpsStage | null>(null);
   const completedCountRef = useRef(0);
   const resolvedNpsStagesRef = useRef<CourseNpsStage[]>([]);
-  const pendingNextLessonRef = useRef<{ moduleIndex: number; videoIndex: number } | null>(null);
-  const pendingAutoStartRef = useRef(false);
 
   const effectiveUser: User = currentUser || {
     id: 'guest',
@@ -174,9 +170,6 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
     setNpsEligible(false);
     resolvedNpsStagesRef.current = [];
     setResolvedNpsStages([]);
-    setActiveNpsStage(null);
-    pendingNextLessonRef.current = null;
-    pendingAutoStartRef.current = false;
 
     const canAnswerSurvey = Boolean(currentUser && hasAccess);
     if (!canAnswerSurvey) {
@@ -302,36 +295,34 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
   }, [completedVideoIds]);
 
   const handleLessonCompletedAndAdvance = (nextTarget: { moduleIndex: number; videoIndex: number } | null) => {
-    // 1. Cerrar el visor para que el alumno regrese de inmediato a la ruta cósmica
-    setIsPlayerModalOpen(false);
+    const dueStage =
+      npsEligible && npsStatusLoaded
+        ? resolveCourseNpsStage(
+            completedCountRef.current,
+            allVideoIds.length,
+            new Set(resolvedNpsStagesRef.current),
+          )
+        : null;
 
-    // Verificar si corresponde mostrar la encuesta NPS de mitad o fin de curso
-    if (npsEligible && npsStatusLoaded) {
-      const dueStage = resolveCourseNpsStage(
-        completedCountRef.current,
-        allVideoIds.length,
-        new Set(resolvedNpsStagesRef.current),
-      );
-      if (dueStage === 'MID' || dueStage === 'END') {
-        pendingNextLessonRef.current = nextTarget;
-        setActiveNpsStage(dueStage);
-        if (!nextTarget) loadProgress();
-        return;
-      }
-    }
-
-    // 2. Si es el final del curso o no hay lección siguiente, actualizar progreso
+    // Si acaba de completar el 100% y la encuesta final sigue pendiente, mantener
+    // el reproductor abierto para que la responda inline sin popups molestos.
     if (!nextTarget) {
       loadProgress();
+      if (dueStage !== 'END') {
+        setIsPlayerModalOpen(false);
+      }
       return;
     }
 
-    // 3. Fijar la siguiente lección en el estado
+    // 1. Cerrar el visor para que el alumno regrese de inmediato a la ruta cósmica
+    setIsPlayerModalOpen(false);
+
+    // 2. Fijar la siguiente lección en el estado
     setExamModuleIndex(null);
     setSelectedModuleIndex(nextTarget.moduleIndex);
     setSelectedVideoIndex(nextTarget.videoIndex);
 
-    // 4. Una vez que el orbe celestial concluye su recorrido (~1.25s) y entra en la siguiente lección,
+    // 3. Una vez que el orbe celestial concluye su recorrido (~1.25s) y entra en la siguiente lección,
     // desplegar automáticamente la nueva lección
     setTimeout(() => {
       const nextMod = course.modules?.[nextTarget.moduleIndex];
@@ -387,14 +378,6 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
         const fromUrl = new URLSearchParams(window.location.search).get('leccion');
         if (focus && openLessonById(focus.videoId)) return;
         if (fromUrl && openLessonById(fromUrl)) return;
-        const dueStage = npsEligible
-          ? resolveCourseNpsStage(completedVideoIds.length, allVideoIds.length, new Set(resolvedNpsStages))
-          : null;
-        if (dueStage) {
-          if (!openedByReload) pendingAutoStartRef.current = true;
-          setActiveNpsStage(dueStage);
-          return;
-        }
         // Tras recargar la página no se abre sola ninguna lección: se queda donde estaba (la ruta del curso).
         if (!openedByReload) handleOpenActiveLesson();
       }, 750);
@@ -406,45 +389,10 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
     };
   }, [loadingCourse, progressLoaded, npsStatusLoaded, course.id]);
 
-  // Dispara la encuesta NPS correspondiente (START al entrar, MID al 50% o END al 100%)
-  // sin superponerse con otro modal de encuesta ya abierto.
-  useEffect(() => {
-    if (loadingCourse || !progressLoaded || !npsStatusLoaded || !npsEligible || activeNpsStage) {
-      return;
-    }
-    const dueStage = resolveCourseNpsStage(
-      completedVideoIds.length,
-      allVideoIds.length,
-      new Set(resolvedNpsStages),
-    );
-    if (dueStage) {
-      setActiveNpsStage(dueStage);
-    }
-  }, [loadingCourse, progressLoaded, npsStatusLoaded, npsEligible, activeNpsStage, completedVideoIds.length, allVideoIds.length, resolvedNpsStages]);
-
-  const finishNpsModal = (updatedStages: CourseNpsStage[]) => {
+  const handleNpsResolved = (updatedStages: CourseNpsStage[]) => {
     const merged = Array.from(new Set([...resolvedNpsStagesRef.current, ...updatedStages]));
     resolvedNpsStagesRef.current = merged;
     setResolvedNpsStages(merged);
-    setActiveNpsStage(null);
-
-    const nextTarget = pendingNextLessonRef.current;
-    pendingNextLessonRef.current = null;
-    if (nextTarget) {
-      setSelectedModuleIndex(nextTarget.moduleIndex);
-      setSelectedVideoIndex(nextTarget.videoIndex);
-      const nextMod = course.modules?.[nextTarget.moduleIndex];
-      const nextVid = nextMod?.videos?.[nextTarget.videoIndex];
-      if (nextMod && nextVid) {
-        setIsPlayerModalOpen(true);
-      }
-      return;
-    }
-
-    if (pendingAutoStartRef.current) {
-      pendingAutoStartRef.current = false;
-      handleOpenActiveLesson();
-    }
   };
 
   if (loadingCourse) {
@@ -552,17 +500,11 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
             loadProgress();
             loadQuizzes();
           }}
+          npsEligible={npsEligible && npsStatusLoaded}
+          resolvedNpsStages={resolvedNpsStages}
+          onNpsResolved={handleNpsResolved}
         />
       )}
-
-      <CourseNpsModal
-        isOpen={activeNpsStage !== null}
-        courseId={course.id}
-        courseTitle={course.title}
-        stage={activeNpsStage}
-        onCompleted={finishNpsModal}
-        onDismissed={finishNpsModal}
-      />
     </div>
   );
 };

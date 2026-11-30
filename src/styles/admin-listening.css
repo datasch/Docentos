@@ -157,6 +157,14 @@
 [data-mentor-ui='modern'] .course-nps-comment__stage { padding: 2px 8px; border: 1px solid var(--lh-line); border-radius: 999px; background: var(--mentor-raised); color: var(--mentor-text); font-size: 11px; font-weight: 600; }
 [data-mentor-ui='modern'] .course-nps-comment p { min-width: 0; margin: 0; font-size: 13px; line-height: 20px; color: var(--mentor-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-mentor-ui='modern'] .course-nps-comment__empty { color: var(--mentor-muted) !important; font-style: italic; }
+[data-mentor-ui='modern'] .course-nps-comment__stages { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-mentor-ui='modern'] .course-nps-comment__stage-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--lh-line); border-radius: 999px; background: var(--mentor-bg); color: var(--mentor-muted); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out; }
+[data-mentor-ui='modern'] .course-nps-comment__stage-chip:hover { border-color: color-mix(in srgb, var(--mentor-text) 28%, transparent); color: var(--mentor-text); }
+[data-mentor-ui='modern'] .course-nps-comment__stage-chip[aria-pressed='true'] { border-color: var(--mentor-accent); background: color-mix(in srgb, var(--mentor-accent) 12%, var(--mentor-bg)); color: var(--mentor-text); }
+[data-mentor-ui='modern'] .course-nps-comment__stage-chip strong { font-weight: 600; }
+[data-mentor-ui='modern'] .course-nps-comment__stage-detail { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--lh-line); border-radius: 8px; background: var(--mentor-bg); }
+[data-mentor-ui='modern'] .course-nps-comment__notes { display: grid; gap: 6px; }
+[data-mentor-ui='modern'] .course-nps-comment__note-stage { color: var(--mentor-muted); font-weight: 600; }
 [data-mentor-ui='modern'] .course-nps-comment__meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--mentor-muted); }
 /* Buzón: el asunto de cada mensaje se lee entero (antes, una sola línea con «…»). */
 [data-mentor-ui='modern'] .admin-listening__entry .admin-listening__who strong {

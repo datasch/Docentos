@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCourseNpsStage } from '../src/lib/courseNps.js';
+import {
+  averageNpsScores,
+  groupStudentCourseNps,
+  isCourseNpsStageRequired,
+  npsScoreToStars,
+  resolveCourseNpsStage,
+  starsToNpsScore,
+  type CourseNpsStudentResponse,
+} from '../src/lib/courseNps.js';
 import {
   courseNpsToCsv,
   extractCourseNpsStudents,
@@ -49,6 +57,29 @@ test('CourseNPS: resolveCourseNpsStage selecciona START, MID (50%) y END (100%) 
 
   // Ya completado END: no vuelve a molestar
   assert.equal(resolveCourseNpsStage(4, 4, new Set(['END'])), null);
+});
+
+test('CourseNPS: solo la encuesta END (100%) es obligatoria; START y MID son opcionales', () => {
+  assert.equal(isCourseNpsStageRequired('START'), false);
+  assert.equal(isCourseNpsStageRequired('MID'), false);
+  assert.equal(isCourseNpsStageRequired('END'), true);
+});
+
+test('CourseNPS: conversión de 1-5 estrellas a escala NPS 0-10 y viceversa', () => {
+  assert.equal(starsToNpsScore(1), 2);
+  assert.equal(starsToNpsScore(2), 5);
+  assert.equal(starsToNpsScore(3), 7);
+  assert.equal(starsToNpsScore(4), 9);
+  assert.equal(starsToNpsScore(5), 10);
+  // Clamping fuera de rango
+  assert.equal(starsToNpsScore(0), 2);
+  assert.equal(starsToNpsScore(8), 10);
+
+  assert.equal(npsScoreToStars(2), 1);
+  assert.equal(npsScoreToStars(5), 2);
+  assert.equal(npsScoreToStars(7), 3);
+  assert.equal(npsScoreToStars(9), 4);
+  assert.equal(npsScoreToStars(10), 5);
 });
 
 test('CourseNPS: validación Zod exige nota 0..10 al enviar y permite omitir cuando dismissed=true', () => {
@@ -121,4 +152,45 @@ test('CourseNPS: courseNpsToCsv exporta con BOM y neutraliza fórmulas', () => {
   assert.ok(csv.includes('Final'));
   assert.ok(csv.includes("'=CMD()"));
   assert.ok(csv.includes('"Muy ""claro"""'));
+});
+
+test('CourseNPS: groupStudentCourseNps agrupa por curso sin duplicados y promedia 1, 2 o 3 etapas', () => {
+  const makeResponse = (over: Partial<CourseNpsStudentResponse>): CourseNpsStudentResponse => ({
+    id: 'r1',
+    userId: 'u1',
+    studentName: 'Ana',
+    studentEmail: 'ana@example.com',
+    courseId: 'c1',
+    courseTitle: 'Curso de Grafana',
+    stage: 'START',
+    npsScore: 10,
+    npsGroup: 'PROMOTER',
+    comment: null,
+    createdAt: day(1).toISOString(),
+    ...over,
+  });
+
+  // 2 etapas en Grafana (7 y 10 -> promedio 8.5, PASSIVE) + 3 etapas en Arquitectura (6, 9, 10 -> promedio 8.3, PASSIVE)
+  const grouped = groupStudentCourseNps([
+    makeResponse({ id: 'g-end', courseId: 'c-grafana', courseTitle: 'Curso de Grafana', stage: 'END', npsScore: 10, npsGroup: 'PROMOTER', createdAt: day(5).toISOString() }),
+    makeResponse({ id: 'g-mid', courseId: 'c-grafana', courseTitle: 'Curso de Grafana', stage: 'MID', npsScore: 7, npsGroup: 'PASSIVE', comment: 'Buen ritmo', createdAt: day(6).toISOString() }),
+    makeResponse({ id: 'a-start', courseId: 'c-arch', courseTitle: 'Curso Arquitectura', stage: 'START', npsScore: 6, npsGroup: 'DETRACTOR', createdAt: day(2).toISOString() }),
+    makeResponse({ id: 'a-mid', courseId: 'c-arch', courseTitle: 'Curso Arquitectura', stage: 'MID', npsScore: 9, npsGroup: 'PROMOTER', createdAt: day(3).toISOString() }),
+    makeResponse({ id: 'a-end', courseId: 'c-arch', courseTitle: 'Curso Arquitectura', stage: 'END', npsScore: 10, npsGroup: 'PROMOTER', createdAt: day(4).toISOString() }),
+  ]);
+
+  assert.equal(grouped.length, 2);
+  // Ordenado por fecha más reciente: Grafana (día 6) primero
+  assert.equal(grouped[0].courseId, 'c-grafana');
+  assert.equal(grouped[0].averageScore, 8.5);
+  assert.equal(grouped[0].npsGroup, 'PASSIVE');
+  assert.deepEqual(grouped[0].stages.map((s) => s.stage), ['MID', 'END']);
+
+  assert.equal(grouped[1].courseId, 'c-arch');
+  assert.equal(grouped[1].averageScore, 8.3);
+  assert.equal(grouped[1].npsGroup, 'PASSIVE');
+  assert.deepEqual(grouped[1].stages.map((s) => s.stage), ['START', 'MID', 'END']);
+
+  assert.equal(averageNpsScores([]), 0);
+  assert.equal(averageNpsScores([10, 10]), 10);
 });

@@ -4,7 +4,15 @@ import { ChevronRight, Download, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { dateLocale } from '../i18n/format';
 import { api } from '../lib/api';
-import type { CourseNpsStage, CourseNpsStudentResponse, CourseNpsSummaryResponse } from '../lib/courseNps';
+import {
+  averageNpsScores,
+  groupStudentCourseNps,
+  type CourseNpsStage,
+  type CourseNpsStudentCourseGroup,
+  type CourseNpsStudentResponse,
+  type CourseNpsSummaryResponse,
+} from '../lib/courseNps';
+import { classifyNps, type NpsGroup } from '../lib/listening';
 import { npsVerdict } from '../lib/listeningLabels';
 import { timeAgo } from '../lib/timeAgo';
 import { useBodyScrollLock } from '../lib/useBodyScrollLock';
@@ -38,6 +46,7 @@ export const CourseNpsAnalyticsSection: React.FC<CourseNpsAnalyticsSectionProps>
   const [localUserId, setLocalUserId] = useState('');
   const [studentQuery, setStudentQuery] = useState('');
   const [sheetUserId, setSheetUserId] = useState<string | null>(null);
+  const [selectedStageByCourse, setSelectedStageByCourse] = useState<Record<string, CourseNpsStage | null>>({});
   const sheetDlg = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<CourseNpsSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,11 +141,32 @@ export const CourseNpsAnalyticsSection: React.FC<CourseNpsAnalyticsSectionProps>
         });
       }
     }
-    return [...map.values()];
+    return [...map.values()].map((student): {
+      userId: string;
+      name: string;
+      email: string;
+      items: CourseNpsStudentResponse[];
+      courses: CourseNpsStudentCourseGroup[];
+      averageScore: number;
+      npsGroup: NpsGroup;
+    } => {
+      const courses = groupStudentCourseNps(student.items);
+      const averageScore = averageNpsScores(courses.map((course) => course.averageScore));
+      return {
+        ...student,
+        courses,
+        averageScore,
+        npsGroup: classifyNps(averageScore),
+      };
+    });
   }, [summary?.studentResponses, studentQuery]);
 
   const sheetStudent = sheetUserId ? studentGroups.find((s) => s.userId === sheetUserId) || null : null;
   useBodyScrollLock(Boolean(sheetStudent));
+
+  useEffect(() => {
+    setSelectedStageByCourse({});
+  }, [sheetUserId]);
 
   useEffect(() => {
     const d = sheetDlg.current;
@@ -372,16 +402,16 @@ export const CourseNpsAnalyticsSection: React.FC<CourseNpsAnalyticsSectionProps>
                         </div>
                         <div className="admin-listening__student-card-foot">
                           <span className="admin-listening__badge">
-                            {t('courseNps.studentCount', {
-                              defaultValue_one: '{{count}} calificación',
-                              defaultValue_other: '{{count}} calificaciones',
-                              count: student.items.length,
+                            {t('courseNps.studentCourseCount', {
+                              defaultValue_one: '{{count}} curso',
+                              defaultValue_other: '{{count}} cursos',
+                              count: student.courses.length,
                             })}
                           </span>
-                          {latest && (
+                          {student.courses.length > 0 && (
                             <span className="admin-listening__badge">
-                              <span className="admin-listening__nps" data-group={latest.npsGroup}>
-                                {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: latest.npsScore })}
+                              <span className="admin-listening__nps" data-group={student.npsGroup}>
+                                {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: student.averageScore })}
                               </span>
                             </span>
                           )}
@@ -416,39 +446,125 @@ export const CourseNpsAnalyticsSection: React.FC<CourseNpsAnalyticsSectionProps>
                 </header>
                 <div className="admin-cert-sheet__summary">
                   <span className="admin-listening__badge">
+                    {t('courseNps.studentCourseCount', {
+                      defaultValue_one: '{{count}} curso',
+                      defaultValue_other: '{{count}} cursos',
+                      count: sheetStudent.courses.length,
+                    })}
+                  </span>
+                  <span className="admin-listening__badge">
                     {t('courseNps.studentCount', {
                       defaultValue_one: '{{count}} calificación',
                       defaultValue_other: '{{count}} calificaciones',
                       count: sheetStudent.items.length,
                     })}
                   </span>
+                  {sheetStudent.courses.length > 0 && (
+                    <span className="admin-listening__badge">
+                      <span className="admin-listening__nps" data-group={sheetStudent.npsGroup}>
+                        {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: sheetStudent.averageScore })}
+                      </span>
+                    </span>
+                  )}
                 </div>
                 <div className="admin-cert-sheet__scroll">
                   <ul className="course-nps-comments">
-                    {sheetStudent.items.map((entry) => (
-                      <li key={entry.id} className="course-nps-comment">
-                        <div className="course-nps-comment__head">
-                          <span className="course-nps-comment__stage">{stageLabels[entry.stage]}</span>
-                          <strong>{entry.courseTitle}</strong>
-                          <span className="admin-listening__nps" data-group={entry.npsGroup}>
-                            {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: entry.npsScore })}
-                          </span>
-                        </div>
-                        {entry.comment ? (
-                          <p>{entry.comment}</p>
-                        ) : (
-                          <p className="course-nps-comment__empty">
-                            {t('courseNps.noCommentLeft', 'Sin comentario adicional.')}
-                          </p>
-                        )}
-                        <div className="course-nps-comment__meta">
-                          <span>{stageLabels[entry.stage]}</span>
-                          <time dateTime={entry.createdAt} title={new Date(entry.createdAt).toLocaleString(dateLocale())}>
-                            {timeAgo(entry.createdAt)}
-                          </time>
-                        </div>
-                      </li>
-                    ))}
+                    {sheetStudent.courses.map((courseGroup) => {
+                      const selectedStage = selectedStageByCourse[courseGroup.courseId] ?? null;
+                      const selectedEntry = selectedStage
+                        ? courseGroup.stages.find((entry) => entry.stage === selectedStage) || null
+                        : null;
+                      const comments = courseGroup.stages.filter((entry) => Boolean(entry.comment));
+                      const toggleStage = (stage: CourseNpsStage) => {
+                        setSelectedStageByCourse((prev) => ({
+                          ...prev,
+                          [courseGroup.courseId]: prev[courseGroup.courseId] === stage ? null : stage,
+                        }));
+                      };
+                      return (
+                        <li key={courseGroup.courseId} className="course-nps-comment">
+                          <div className="course-nps-comment__head">
+                            <span className="course-nps-comment__stage">
+                              {t('courseNps.stagesProgress', '{{count}}/3 etapas', {
+                                count: courseGroup.stages.length,
+                              })}
+                            </span>
+                            <strong>{courseGroup.courseTitle}</strong>
+                            <span className="admin-listening__nps" data-group={courseGroup.npsGroup}>
+                              {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: courseGroup.averageScore })}
+                            </span>
+                          </div>
+                          <div className="course-nps-comment__stages">
+                            {courseGroup.stages.map((entry) => {
+                              const isActive = selectedStage === entry.stage;
+                              return (
+                                <button
+                                  key={entry.id}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  className="course-nps-comment__stage-chip"
+                                  onClick={() => toggleStage(entry.stage)}
+                                >
+                                  <span>{stageLabels[entry.stage]}</span>
+                                  <strong className="admin-listening__nps" data-group={entry.npsGroup}>
+                                    {entry.npsScore}
+                                  </strong>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {selectedEntry ? (
+                            <div className="course-nps-comment__stage-detail">
+                              <div className="course-nps-comment__meta">
+                                <span>{stageLabels[selectedEntry.stage]}</span>
+                                <span className="admin-listening__nps" data-group={selectedEntry.npsGroup}>
+                                  {t('npsNpsScore', 'NPS {{npsScore}}', { npsScore: selectedEntry.npsScore })}
+                                </span>
+                                <time
+                                  dateTime={selectedEntry.createdAt}
+                                  title={new Date(selectedEntry.createdAt).toLocaleString(dateLocale())}
+                                >
+                                  {timeAgo(selectedEntry.createdAt)}
+                                </time>
+                              </div>
+                              {selectedEntry.comment ? (
+                                <p>{selectedEntry.comment}</p>
+                              ) : (
+                                <p className="course-nps-comment__empty">
+                                  {t('courseNps.noCommentLeft', 'Sin comentario adicional.')}
+                                </p>
+                              )}
+                            </div>
+                          ) : comments.length > 0 ? (
+                            <div className="course-nps-comment__notes">
+                              {comments.map((entry) => (
+                                <p key={entry.id}>
+                                  {courseGroup.stages.length > 1 && (
+                                    <span className="course-nps-comment__note-stage">
+                                      {stageLabels[entry.stage]}:{' '}
+                                    </span>
+                                  )}
+                                  {entry.comment}
+                                </p>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="course-nps-comment__empty">
+                              {t('courseNps.noCommentLeft', 'Sin comentario adicional.')}
+                            </p>
+                          )}
+                          <div className="course-nps-comment__meta">
+                            <span>{courseGroup.stages.map((entry) => stageLabels[entry.stage]).join(' · ')}</span>
+                            <time
+                              dateTime={courseGroup.latestCreatedAt}
+                              title={new Date(courseGroup.latestCreatedAt).toLocaleString(dateLocale())}
+                            >
+                              {timeAgo(courseGroup.latestCreatedAt)}
+                            </time>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               </div>

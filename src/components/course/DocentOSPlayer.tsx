@@ -49,6 +49,8 @@ export interface DocentOSPlayerProps {
   hasNextLesson?: boolean;
   /** Por defecto false: espera interacción del usuario */
   autoPlay?: boolean;
+  /** Bloquea atajos de teclado e interacción del reproductor (ej. encuesta NPS abierta) */
+  interactionLocked?: boolean;
 }
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -78,6 +80,7 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
   onNextLesson,
   hasNextLesson = false,
   autoPlay = false,
+  interactionLocked = false,
 }) => {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null);
@@ -604,8 +607,21 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
     }
   }, [videoDetails.mode, resetHideTimer]);
 
+  // Pausar reproducción si el reproductor queda bloqueado por una encuesta superpuesta
+  useEffect(() => {
+    if (!interactionLocked) return;
+    if (videoDetails.mode === 'native' && videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    } else if (videoDetails.mode === 'youtube' && isPlaying) {
+      sendYtCommand('pauseVideo');
+    }
+    setIsPlaying(false);
+    setIsStarting(false);
+  }, [interactionLocked, videoDetails.mode, isPlaying, sendYtCommand]);
+
   // Atajos de teclado
   useEffect(() => {
+    if (interactionLocked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) {
@@ -654,7 +670,7 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, seekRelative, seekAbsolute, handleVolumeChange, volume, toggleMute, toggleFullscreen, onToggleTheater, togglePiP, duration]);
+  }, [interactionLocked, togglePlay, seekRelative, seekAbsolute, handleVolumeChange, volume, toggleMute, toggleFullscreen, onToggleTheater, togglePiP, duration]);
 
   // Toques en pantalla táctil (Doble toque para saltar ±10s)
   const handleTouch = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -714,8 +730,11 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
         }
       }}
       onTouchStart={handleTouch}
+      inert={interactionLocked || undefined}
       className={`app-video-stage group relative mx-auto aspect-video w-full select-none overflow-hidden bg-black shadow-2xl transition-[color,background-color,border-color,opacity,box-shadow] duration-300 ${
-        isFullscreen ? 'h-screen w-screen rounded-none' : 'lg:w-[min(100%,calc((100dvh-9.5rem)*16/9))] lg:rounded-2xl border border-line'
+        interactionLocked ? 'pointer-events-none' : ''
+      } ${
+        isFullscreen ? 'h-screen w-screen rounded-none' : 'lg:w-[min(100%,calc((100dvh-7.5rem)*16/9))] lg:rounded-2xl border border-line'
       }`}
     >
       {/* 1. Capa de Video (Nativa o YouTube) */}

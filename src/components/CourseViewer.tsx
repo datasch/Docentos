@@ -83,6 +83,8 @@ import { ResourcesPanel, groupResources } from './course/ResourcesPanel';
 import { SessionsPanel } from './course/SessionsPanel';
 import { MentorshipPanel } from './course/MentorshipPanel';
 import { LessonMetaBar, MobileLessonBar } from './course/LessonMetaBar';
+import { CourseNpsSurveyCard } from './CourseNpsSurveyCard';
+import { resolveCourseNpsStage, type CourseNpsStage } from '../lib/courseNps';
 
 const LOCKED_NEXT_MESSAGE =
   'Para pasar a la siguiente lección, termina de ver este video: se marcará como completado solo.';
@@ -119,6 +121,10 @@ interface CourseViewerProps {
   onLessonCompletedAndAdvance?: (nextTarget: LessonPosition | null) => void;
   /** Callback cuando un examen de módulo es aprobado con éxito */
   onQuizPassed?: (moduleId: string, score: number) => void;
+  /** Estado opcional de encuesta NPS controlada por el contenedor */
+  npsEligible?: boolean;
+  resolvedNpsStages?: CourseNpsStage[];
+  onNpsResolved?: (resolvedStages: CourseNpsStage[]) => void;
 }
 
 /**
@@ -211,6 +217,9 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   onProgressChange,
   onLessonCompletedAndAdvance,
   onQuizPassed,
+  npsEligible,
+  resolvedNpsStages,
+  onNpsResolved,
 }) => {
   const { t } = useTranslation();
   const [activeModuleIndex, setActiveModuleIndex] = useState(initialModuleIndex ?? 0);
@@ -609,6 +618,55 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   const totalCourseVideos = course.modules.reduce((acc, m) => acc + m.videos.length, 0);
   const completedCourseVideos = countCompleted(course, completedVideos);
   const courseProgressPct = totalCourseVideos > 0 ? Math.round((completedCourseVideos / totalCourseVideos) * 100) : 0;
+
+  // Encuesta NPS inline en el reproductor (Inicio, Mitad 50% y Final 100%)
+  const [localNpsEligible, setLocalNpsEligible] = useState(false);
+  const [localResolvedNpsStages, setLocalResolvedNpsStages] = useState<CourseNpsStage[]>([]);
+  const npsControlled = npsEligible !== undefined && resolvedNpsStages !== undefined;
+
+  useEffect(() => {
+    if (npsControlled) return;
+    let active = true;
+    if (!currentUser?.id || !hasAccess) {
+      setLocalNpsEligible(false);
+      setLocalResolvedNpsStages([]);
+      return;
+    }
+    api
+      .getCourseNpsStatus(course.id)
+      .then((res) => {
+        if (!active) return;
+        setLocalNpsEligible(res.eligible);
+        setLocalResolvedNpsStages(res.resolvedStages);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLocalNpsEligible(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [npsControlled, currentUser?.id, hasAccess, course.id]);
+
+  const effectiveNpsEligible = npsControlled ? Boolean(npsEligible) : localNpsEligible;
+  const effectiveResolvedNpsStages = npsControlled ? resolvedNpsStages! : localResolvedNpsStages;
+  const dueNpsStage = useMemo(() => {
+    if (!hasAccess || !effectiveNpsEligible) return null;
+    return resolveCourseNpsStage(
+      completedCourseVideos,
+      totalCourseVideos,
+      new Set(effectiveResolvedNpsStages),
+    );
+  }, [hasAccess, effectiveNpsEligible, completedCourseVideos, totalCourseVideos, effectiveResolvedNpsStages]);
+
+  const handleNpsStageUpdated = (updatedStages: CourseNpsStage[]) => {
+    if (npsControlled) {
+      onNpsResolved?.(updatedStages);
+    } else {
+      setLocalResolvedNpsStages(updatedStages);
+      onNpsResolved?.(updatedStages);
+    }
+  };
 
   // Fetch comments, TTS guides & Video Notes when video changes
   useEffect(() => {
@@ -1520,7 +1578,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
       <div className={`min-w-0 lg:grid lg:gap-6 ${theaterMode ? 'lg:grid-cols-1' : 'lg:grid-cols-12'}`}>
 
           {/* Columna del reproductor */}
-          <div className={`min-w-0 ${theaterMode ? '' : isModal ? 'lg:col-span-7' : 'lg:col-span-8'}`}>
+          <div className={`min-w-0 ${theaterMode ? '' : 'lg:col-span-8'}`}>
             {/* El examen ocupa el sitio del reproductor, con su propio scroll
                 en escritorio para que la fila no crezca y el temario siga a la
                 vista. Verlo debajo del video mientras corría la clase era leer
@@ -1650,7 +1708,11 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
               </div>
             )}
 
-            <div className="app-media-surface group relative mx-auto aspect-video w-full overflow-hidden bg-black lg:w-[min(100%,calc((100dvh-9.5rem)*16/9))] lg:rounded-2xl">
+            <div
+              className={`app-media-surface group relative mx-auto aspect-video w-full overflow-hidden bg-black lg:w-[min(100%,calc((100dvh-7.5rem)*16/9))] lg:rounded-2xl ${
+                showsPlayer && hasAccess && dueNpsStage && !selectedMeetingPlayback ? 'min-h-[360px] sm:min-h-0' : ''
+              }`}
+            >
               {showsPlayer && (currentVideo || selectedMeetingPlayback) ? (
               <DocentOSPlayer
                 key={selectedMeetingPlayback ? `meeting-${selectedMeetingPlayback.id}` : `video-${currentVideo?.id}`}
@@ -1673,6 +1735,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
                 theaterMode={theaterMode}
                 onToggleTheater={() => setTheaterMode(!theaterMode)}
                 autoPlay={false}
+                interactionLocked={Boolean(hasAccess && dueNpsStage && !selectedMeetingPlayback)}
                 onTimeUpdate={handlePlayerTick}
                 onEnded={handlePlayerEnded}
                 hasNextLesson={Boolean(nextLesson)}
@@ -1878,8 +1941,18 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
                 </button>
               )}
 
+              {/* Encuesta NPS integrada dentro del reproductor */}
+              {showsPlayer && hasAccess && dueNpsStage && !selectedMeetingPlayback && (
+                <CourseNpsSurveyCard
+                  courseId={course.id}
+                  stage={dueNpsStage}
+                  onCompleted={handleNpsStageUpdated}
+                  onDismissed={handleNpsStageUpdated}
+                />
+              )}
+
               {/* Avanzar sin salir del video (solo en modo lecciones estándar) */}
-              {showsPlayer && !selectedMeetingPlayback && (
+              {showsPlayer && !selectedMeetingPlayback && !dueNpsStage && (
                 <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 justify-between px-3 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 lg:flex">
                   {previousLesson ? (
                     <button
@@ -2056,7 +2129,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
               celda para que la fila la marque el video y no el largo del
               temario; en móvil o modal es un bloque de altura adaptable y responsivo que
               crece de forma dinámica con el contenido (sesiones, notas, mentoría). */}
-          <div className={theaterMode ? 'flex flex-col lg:mt-4' : `lg:relative flex flex-col ${isModal ? 'lg:col-span-5 lg:self-start' : 'lg:col-span-4'}`}>
+          <div className={theaterMode ? 'flex flex-col lg:mt-4' : `lg:relative flex flex-col ${isModal ? 'lg:col-span-4 lg:self-start' : 'lg:col-span-4'}`}>
             <div className={`h-auto min-h-0 flex flex-col px-4 ${isModal ? 'max-h-[70dvh] lg:relative lg:h-auto lg:max-h-[calc(100dvh-13rem)] lg:px-0' : 'max-h-[70vh] lg:absolute lg:inset-0 lg:h-auto lg:max-h-none lg:px-0'}`}>
               <CoursePanel
                 active={activePanel}
@@ -2272,7 +2345,7 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
         onWheel={(e) => e.stopPropagation()}
       >
         <div
-          className="app-dialog academy-study-player constellation-mission-modal relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl text-slate-900 dark:text-white transition-colors overscroll-contain animate-modal-card"
+          className="app-dialog academy-study-player constellation-mission-modal relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[95vw] 2xl:max-w-[1540px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl text-slate-900 dark:text-white transition-colors overscroll-contain animate-modal-card"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
           onWheel={(e) => e.stopPropagation()}
