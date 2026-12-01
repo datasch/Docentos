@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, X, ChevronRight, Star, Send, Volume2, CheckCircle2, Bot, Compass } from 'lucide-react';
+import { Sparkles, X, ChevronRight, Star, Send, Volume2, Square, CheckCircle2, Bot, Compass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ttsService } from '../lib/ttsService';
+import { useTtsPlaying } from '../lib/useTtsPlaying';
 import { api } from '../lib/api';
 import { siteConfig } from '../config/theme';
 
@@ -15,7 +16,7 @@ export const AIAssistantTour: React.FC<AIAssistantTourProps> = ({ onHighlightTab
   const assistantName = siteConfig.assistantName;
 
   const [currentStep, setCurrentStep] = useState(0); // 0: Bienvenida, 1: Cursos, 2: Mentoría/VIP, 3: Opinión
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const isPlayingAudio = useTtsPlaying('tour');
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
@@ -70,13 +71,11 @@ export const AIAssistantTour: React.FC<AIAssistantTourProps> = ({ onHighlightTab
     const stepData = steps[stepIndex];
     if (!stepData) return;
 
-    setIsPlayingAudio(true);
     ttsService.speak({
+      key: 'tour',
       text: stepData.audioText,
       voiceId: 'es-ES-Carlos',
       speed: 1.05,
-      onEnd: () => setIsPlayingAudio(false),
-      onError: () => setIsPlayingAudio(false),
     });
   };
 
@@ -179,11 +178,17 @@ export const AIAssistantTour: React.FC<AIAssistantTourProps> = ({ onHighlightTab
                 <Volume2 className={`w-4 h-4 ${isPlayingAudio ? 'text-brand-cyan animate-bounce' : ''}`} />
                 <span className="text-[11px] font-mono">{isPlayingAudio ? t('hablando', 'Hablando...') : t('audioPausado', 'Audio Pausado')}</span>
               </div>
+              {/* El mismo botón repite y detiene la voz del paso. */}
               <button
-                onClick={() => playStepVoice(currentStep)}
-                className="shrink-0 text-[10px] font-bold text-brand-cyan hover:underline"
+                type="button"
+                onClick={() => (isPlayingAudio ? ttsService.stop() : playStepVoice(currentStep))}
+                className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-brand-cyan hover:underline"
               >
-                {t('replayAudio', 'Replay Audio')}
+                {isPlayingAudio ? (
+                  <><Square className="w-3 h-3 fill-current" aria-hidden="true" />{t('detener', 'Detener')}</>
+                ) : (
+                  <><Volume2 className="w-3 h-3" aria-hidden="true" />{t('repetirAudio', 'Repetir audio')}</>
+                )}
               </button>
             </div>
 

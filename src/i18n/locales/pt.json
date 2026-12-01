@@ -174,9 +174,9 @@
     "examModule": "Exame do módulo {{n}}",
     "examFinal": "Exame final",
     "examPassed": "Aprovado",
-    "examAvailable_one": "Disponível · {{count}} pergunta",
-    "examAvailable_other": "Disponível · {{count}} perguntas",
-    "examLocked": "Conclua as aulas do módulo para desbloqueá-lo"
+    "examAvailable": "Disponível",
+    "examLocked": "Conclua as aulas do módulo para desbloqueá-lo",
+    "examReview": "Ver exame"
   },
   "viewer": {
     "tracingRoute": "Traçando a Rota Estelar de Aprendizado...",
@@ -1090,8 +1090,6 @@
   "salirDelModoCine": "Sair do modo cinema",
   "leccionSiguienteBloqueadaCompletaEsta": "Próxima aula bloqueada: conclua esta aula para continuar",
   "completaEstaLeccionParaContinuar": "Conclua esta aula para continuar",
-  "ultimaLeccionDelModulo": "🎯 Última aula do módulo!",
-  "examenRequerido": "Exame Obrigatório",
   "rendirElExamen": "Fazer o exame",
   "moduloIdxTitle": "Módulo {{idx}}: {{title}}",
   "sesionesGeneralesDelCurso": "Sessões Gerais do Curso",
@@ -2916,6 +2914,9 @@
   "xpRewardExp": "+{{xpReward}} EXP",
   "leccionNoDisponible": "Lição não disponível",
   "escuchar": "Ouvir",
+  "detener": "Parar",
+  "detenerVozName": "Parar {{name}}",
+  "repetirAudio": "Repetir áudio",
   "nuevaGuiaDeAudio": "Novo guia de áudio",
   "ejBienvenidaAlModulo": "Ex.: Boas-vindas ao módulo",
   "leccionDeDestino": "Lição de destino",
@@ -3218,6 +3219,5 @@
   "editarVideoTitle": "Editar vídeo {{title}}",
   "editarVideo": "Editar vídeo",
   "enlaceOIdDeVideo": "Link ou ID do vídeo (Drive / YouTube / URL)",
-  "examContinuar": "Continuar",
-  "examSigueTrasLeccion": "Depois desta aula vem o exame de «{{module}}», como mais uma aula."
+  "examContinuar": "Continuar"
 }

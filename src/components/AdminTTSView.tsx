@@ -1,9 +1,10 @@
 import { AdminSelect } from './AdminSelect';
 import { useToastMessage } from '../lib/useToastMessage';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, ChevronDown, LayoutGrid, List, Loader2, Plus, Sparkles, Trash2, Volume2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, LayoutGrid, List, Loader2, Plus, Sparkles, Square, Trash2, Volume2, Wand2, X } from 'lucide-react';
 import type { Module, TTSGuide } from '../types';
 import { SUPPORTED_TTS_VOICES, ttsService } from '../lib/ttsService';
+import { useTtsPlayingKey } from '../lib/useTtsPlaying';
 import { filterTTSGuides } from '../lib/adminTTSFilter';
 import { PageLoader } from './loading/PageLoader';
 import { ActiveFilters, AdminSearchField, FilterMenu, Pager, useListView } from './AdminListKit';
@@ -50,6 +51,11 @@ export function AdminTTSView(props: Props) {
   const [deleting, setDeleting] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
   const { isMobile, view, change } = useListView('admin-tts-view');
+  // Un mismo botón escucha y detiene: mientras suena su audio pasa a «Detener» con el cuadrado.
+  const playingKey = useTtsPlayingKey();
+  const toggleAudio = (key: string, play: () => void) => { if (ttsService.getPlayingKey() === key) ttsService.stop(); else play(); };
+  // Al salir de Audio TTS no se queda sonando nada lanzado desde aquí.
+  useEffect(() => () => { if (ttsService.getPlayingKey()?.startsWith('admin-tts')) ttsService.stop(); }, []);
   const sheetRef = useRef<HTMLDialogElement>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
 
@@ -124,7 +130,7 @@ export function AdminTTSView(props: Props) {
               <div className="admin-tts__script"><p>{guide.scriptText}</p></div>
               <div className="admin-tts__meta"><div className="admin-tts__meta-text"><span className="admin-tts__mentor-name">{guide.mentorName}</span><span>{voice ? `${voice.flag} ${voice.name}` : guide.voiceId}</span><span>x{guide.voiceSpeed}</span></div></div>
             </div>
-            <div className="admin-tts__actions"><button type="button" className="mentor-course-control" onClick={() => ttsService.speak({ text: guide.scriptText, voiceId: guide.voiceId, speed: guide.voiceSpeed })}><Volume2 aria-hidden="true" />{t('escuchar', 'Escuchar')}</button><button type="button" className="mentor-course-control" data-danger="true" onClick={() => setDeleteTarget(guide)} aria-haspopup="dialog" aria-label={t('eliminarTitle', 'Eliminar {{title}}', { title: guide.title })}><Trash2 aria-hidden="true" />{t('eliminar', 'Eliminar')}</button></div>
+            <div className="admin-tts__actions"><button type="button" className="mentor-course-control" aria-pressed={playingKey === `admin-tts:guide:${guide.id}`} onClick={() => toggleAudio(`admin-tts:guide:${guide.id}`, () => ttsService.speak({ text: guide.scriptText, voiceId: guide.voiceId, speed: guide.voiceSpeed, key: `admin-tts:guide:${guide.id}` }))}>{playingKey === `admin-tts:guide:${guide.id}` ? <><Square aria-hidden="true" />{t('detener', 'Detener')}</> : <><Volume2 aria-hidden="true" />{t('escuchar', 'Escuchar')}</>}</button><button type="button" className="mentor-course-control" data-danger="true" onClick={() => setDeleteTarget(guide)} aria-haspopup="dialog" aria-label={t('eliminarTitle', 'Eliminar {{title}}', { title: guide.title })}><Trash2 aria-hidden="true" />{t('eliminar', 'Eliminar')}</button></div>
           </li>;
         })}
       </ul>}
@@ -141,11 +147,11 @@ export function AdminTTSView(props: Props) {
               </button>
               {lessonOpen && <div className="admin-tts__lesson-list" role="group" aria-labelledby="admin-tts-lesson-label">{props.modules.filter((module) => module.videos.length > 0).map((module) => <div key={module.id}><strong>{module.title}</strong>{module.videos.map((video) => <button key={video.id} type="button" aria-pressed={video.id === props.videoId} onClick={() => { props.onVideoId(video.id); setLessonOpen(false); }}><span>{video.title}</span>{video.id === props.videoId && <Check aria-hidden="true" />}</button>)}</div>)}</div>}
             </div>
-            <div className="meeting-field"><label htmlFor="admin-tts-voice">{t('voz', 'Voz')}</label><div className="admin-tts__voice-row"><AdminSelect inline id="admin-tts-voice" value={props.voice} onChange={props.onVoice} options={SUPPORTED_TTS_VOICES.map((voice) => ({ value: voice.id, label: `${voice.flag} ${voice.name}` }))} /><button type="button" className="mentor-course-control" onClick={() => ttsService.testVoice(props.voice, props.speed)}><Volume2 aria-hidden="true" />{t('probar', 'Probar')}</button></div></div>
+            <div className="meeting-field"><label htmlFor="admin-tts-voice">{t('voz', 'Voz')}</label><div className="admin-tts__voice-row"><AdminSelect inline id="admin-tts-voice" value={props.voice} onChange={props.onVoice} options={SUPPORTED_TTS_VOICES.map((voice) => ({ value: voice.id, label: `${voice.flag} ${voice.name}` }))} /><button type="button" className="mentor-course-control" aria-pressed={playingKey === 'admin-tts:probar'} onClick={() => toggleAudio('admin-tts:probar', () => ttsService.testVoice(props.voice, props.speed, 'admin-tts:probar'))}>{playingKey === 'admin-tts:probar' ? <><Square aria-hidden="true" />{t('detener', 'Detener')}</> : <><Volume2 aria-hidden="true" />{t('probar', 'Probar')}</>}</button></div></div>
             <div className="meeting-field"><label htmlFor="admin-tts-speed">{t('velocidadDeLecturaXSpeed', 'Velocidad de lectura: x{{speed}}', { speed: props.speed })}</label><input id="admin-tts-speed" type="range" min="0.8" max="1.4" step="0.1" value={props.speed} onChange={(event) => props.onSpeed(Number(event.target.value))} /></div>
-            <fieldset className="admin-tts__voice-bank"><legend>{t('bancoDePruebaRapidaDeVocesPorIdioma', 'Banco de prueba rápida de voces por idioma')}</legend><div className="admin-tts__voice-options">{SUPPORTED_TTS_VOICES.map((voice) => <button key={voice.id} type="button" aria-pressed={props.voice === voice.id} onClick={() => { props.onVoice(voice.id); ttsService.testVoice(voice.id, props.speed); }}><span>{voice.flag} {voice.name}</span><Volume2 aria-hidden="true" /></button>)}</div></fieldset>
+            <fieldset className="admin-tts__voice-bank"><legend>{t('bancoDePruebaRapidaDeVocesPorIdioma', 'Banco de prueba rápida de voces por idioma')}</legend><div className="admin-tts__voice-options">{SUPPORTED_TTS_VOICES.map((voice) => <button key={voice.id} type="button" aria-pressed={props.voice === voice.id} onClick={() => { props.onVoice(voice.id); toggleAudio(`admin-tts:voz:${voice.id}`, () => ttsService.testVoice(voice.id, props.speed, `admin-tts:voz:${voice.id}`)); }} aria-label={playingKey === `admin-tts:voz:${voice.id}` ? t('detenerVozName', 'Detener {{name}}', { name: voice.name }) : undefined}><span>{voice.flag} {voice.name}</span>{playingKey === `admin-tts:voz:${voice.id}` ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>)}</div></fieldset>
             <div className="meeting-field"><div className="admin-tts__script-head"><label htmlFor="admin-tts-script">{t('guion', 'Guion')}</label><button type="button" className="mentor-course-control" onClick={props.onGenerate} disabled={props.generating || !props.videoId}>{props.generating ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Wand2 aria-hidden="true" />}{props.generating ? t('generando', 'Generando…') : t('generarConIa', 'Generar con IA')}</button></div><textarea id="admin-tts-script" rows={6} value={props.script} onChange={(event) => props.onScript(event.target.value)} placeholder={t('textoQueEscucharaElAlumnoAntesDeLa', 'Texto que escuchará el alumno antes de la lección')} required /></div>
-            <button type="button" className="mentor-course-control admin-tts__preview" onClick={props.onPreview} disabled={!props.script.trim()}><Volume2 aria-hidden="true" />{props.previewing ? t('reproduciendo', 'Reproduciendo…') : t('escucharVistaPrevia', 'Escuchar vista previa')}</button>
+            <button type="button" className="mentor-course-control admin-tts__preview" onClick={props.onPreview} disabled={!props.script.trim() && !props.previewing}>{props.previewing ? <><Square aria-hidden="true" />{t('detener', 'Detener')}</> : <><Volume2 aria-hidden="true" />{t('escucharVistaPrevia', 'Escuchar vista previa')}</>}</button>
             {props.error && <p className="admin-resource-sheet__error" role="alert">{props.error}</p>}
             {lessons.length === 0 && <p className="admin-resource-sheet__hint">{t('creaUnaLeccionEnElTemarioAntesDeAnadir', 'Crea una lección en el temario antes de añadir audio.')}</p>}
           </form>

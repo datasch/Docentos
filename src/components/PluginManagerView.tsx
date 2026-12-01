@@ -53,10 +53,9 @@ import {
 import { setCustomLogoUrl, setCustomBrandName, setCustomCampusName, DEFAULT_LOGO_URL, getCustomLogoUrl } from '../lib/logoConfig';
 import { Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { FestiveHatOverlay } from './FestiveHatOverlay';
-import { ActiveFilters, AdminSearchField, FilterMenu, useListView } from './AdminListKit';
+import { ActiveFilters, AdminSearchField, FilterMenu } from './AdminListKit';
 import { PluginConfigSheet } from './PluginConfigSheet';
 import { getAutomaticSeasonalTheme, SEASONAL_INFO, type SeasonalMode, type SeasonalTheme } from '../lib/seasonalTheme';
-import { LayoutGrid, List } from 'lucide-react';
 
 const FIELD_LABELS: Record<string, string> = {
   institutionName: 'Nombre de la Institución',
@@ -117,7 +116,6 @@ export const PluginManagerView: React.FC<{ modern?: boolean }> = ({ modern = fal
   const [downloadingSampleCert, setDownloadingSampleCert] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [query, setQuery] = useState('');
-  const { isMobile, view, change: changeView } = useListView('admin-plugins-view');
 
   const handleDownloadSampleCert = async () => {
     try {
@@ -336,12 +334,6 @@ export const PluginManagerView: React.FC<{ modern?: boolean }> = ({ modern = fal
             ] },
           ]}
         />
-        {!isMobile && (
-          <div className="mentor-publication-filters admin-view-toggle" role="group" aria-label={t('vistaDePlugins', 'Vista de plugins')}>
-            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}><List aria-hidden="true" />{t('pluginUi_lista', 'Lista')}</button>
-            <button type="button" aria-pressed={view === 'cards'} onClick={() => changeView('cards')}><LayoutGrid aria-hidden="true" />{t('pluginUi_tarjetas', 'Tarjetas')}</button>
-          </div>
-        )}
       </div>
 
       <ActiveFilters
@@ -364,7 +356,7 @@ export const PluginManagerView: React.FC<{ modern?: boolean }> = ({ modern = fal
             : t('ningunPluginConEstosFiltros', 'Ningún plugin coincide con los filtros.')}</p>
         </div>
       ) : (
-        <ul className="admin-plugins__list" data-view={view}>
+        <ul className="admin-plugins__list">
           {visiblePlugins.map((plugin) => {
             const IconComponent = getPluginIcon(plugin.icon);
             const hasSignature = plugin.category === 'certificates' && (plugin.config?.signatureImage || plugin.config?.signature);

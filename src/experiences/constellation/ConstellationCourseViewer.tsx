@@ -46,6 +46,9 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
   const [completedVideoIds, setCompletedVideoIds] = useState<string[]>([]);
   const [certificate, setCertificate] = useState<CertificateRecord | null>(null);
   const [progressLoaded, setProgressLoaded] = useState(false);
+  // Sube con cada carga de exámenes: su estado vive fuera de React y sin esto la ruta no se repinta.
+  const [quizzesVersion, setQuizzesVersion] = useState(0);
+  const quizzesLoaded = quizzesVersion > 0;
   const hasAutoNavigatedRef = useRef<string | null>(null);
   const [openedByReload] = useState(() => { const first = pageJustLoaded; pageJustLoaded = false; return first; });
   const [npsEligible, setNpsEligible] = useState(false);
@@ -156,6 +159,8 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
       }
     } catch {
       // Si falla la red o es modo invitado, mantiene estado local
+    } finally {
+      setQuizzesVersion((version) => version + 1);
     }
   };
 
@@ -354,7 +359,7 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
   // Al entrar al curso: guía suavemente al alumno directamente a donde se quedó (orbe celestial)
   // y al enfocarlo abre automáticamente la lección correspondiente.
   useEffect(() => {
-    if (loadingCourse || !progressLoaded || !npsStatusLoaded) return;
+    if (loadingCourse || !progressLoaded || !quizzesLoaded || !npsStatusLoaded) return;
     if (hasAutoNavigatedRef.current === course.id) return;
     hasAutoNavigatedRef.current = course.id;
 
@@ -387,7 +392,7 @@ export const ConstellationCourseViewer: React.FC<ConstellationCourseViewerProps>
       clearTimeout(scrollTimer);
       if (openTimer) clearTimeout(openTimer);
     };
-  }, [loadingCourse, progressLoaded, npsStatusLoaded, course.id]);
+  }, [loadingCourse, progressLoaded, quizzesLoaded, npsStatusLoaded, course.id]);
 
   const handleNpsResolved = (updatedStages: CourseNpsStage[]) => {
     const merged = Array.from(new Set([...resolvedNpsStagesRef.current, ...updatedStages]));

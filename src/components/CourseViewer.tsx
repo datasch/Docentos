@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import {
   Award,
-  CheckSquare,
   Bookmark,
   FolderOpen,
   ChevronLeft,
@@ -922,11 +921,15 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   const [autoCountdown, setAutoCountdown] = useState<{ videoId: string; seconds: number } | null>(null);
   const autoFiredRef = useRef<string | null>(null);
   const autoArmedRef = useRef<string | null>(null);
+  // Segundos reproducidos de verdad desde que se abrió la lección. Al retomar en el
+  // final guardado, YouTube avisa «terminado» sin haber reproducido nada.
+  const playedRef = useRef({ seconds: 0, lastTime: -1, duration: 0 });
   const completingRef = useRef<Set<string>>(new Set());
   // Al cambiar de lección se reinicia la cuenta regresiva y el disparo automático.
   useEffect(() => {
     autoFiredRef.current = null;
     autoArmedRef.current = null;
+    playedRef.current = { seconds: 0, lastTime: -1, duration: 0 };
     setAutoCountdown(null);
   }, [currentVideo?.id]);
 
@@ -1005,19 +1008,24 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
     return val > 3 ? Math.floor(val) : 0;
   }, [currentVideo?.id, currentUser?.id]);
 
+  /** La lección abierta es la última de su módulo y el examen sigue sin aprobarse. */
+  const examenPendienteTrasLeccion = () => {
+    const modulo = course.modules[activeModuleIndex];
+    return Boolean(
+      modulo &&
+        activeVideoIndex >= (modulo.videos?.length || 1) - 1 &&
+        pluginManager.isEnabled('interactive-quizzes') &&
+        getModuleQuestionCount(modulo.id) > 0 &&
+        !quizzesPluginEngine.getUserAttempt(currentUser.id, modulo.id)?.passed,
+    );
+  };
+
   // Avanza a la lección siguiente tras completar la actual. En el visor modal
   // (Ruta Cósmica) se notifica el avance o se cierra; fuera de él se abre la siguiente.
   const advanceAfterCompletion = (completedMap: Record<string, boolean>) => {
     // Tras la última lección de un módulo con examen pendiente, la siguiente
     // «lección» es el examen: se abre ahí mismo, sin cerrar el visor.
-    const moduloActual = course.modules[activeModuleIndex];
-    const esUltimaDelModulo = Boolean(moduloActual && activeVideoIndex >= (moduloActual.videos?.length || 1) - 1);
-    if (
-      esUltimaDelModulo &&
-      pluginManager.isEnabled('interactive-quizzes') &&
-      getModuleQuestionCount(moduloActual.id) > 0 &&
-      !quizzesPluginEngine.getUserAttempt(currentUser.id, moduloActual.id)?.passed
-    ) {
+    if (examenPendienteTrasLeccion()) {
       abrirExamen(activeModuleIndex);
       return;
     }
@@ -1194,6 +1202,11 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   const handlePlayerTick = (time: number, duration: number) => {
     if (selectedMeetingPlayback || !currentVideo || !currentUser?.id) return;
     const videoId = currentVideo.id;
+    const played = playedRef.current;
+    const advanced = played.lastTime >= 0 ? time - played.lastTime : 0;
+    if (advanced > 0 && advanced <= 2) played.seconds += advanced;
+    played.lastTime = time;
+    if (Number.isFinite(duration) && duration > 0) played.duration = duration;
     if (time > 0) {
       localStorage.setItem(getVideoTimeKey(currentUser.id, videoId), String(Math.floor(time)));
     }
@@ -1242,6 +1255,13 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   const handlePlayerEnded = async () => {
     if (selectedMeetingPlayback || !currentVideo) return;
     setAutoCountdown(null);
+    // Lección ya completada que se vuelve a ver: al terminar también sigue el examen pendiente.
+    if (completedVideos[currentVideo.id] && !completingRef.current.has(currentVideo.id)) {
+      const { seconds, duration } = playedRef.current;
+      const reallyPlayed = seconds >= Math.min(2, duration > 0 ? duration / 2 : 2);
+      if (reallyPlayed && examenPendienteTrasLeccion()) abrirExamen(activeModuleIndex);
+      return;
+    }
     if (!supportsPlaybackTracking(currentVideo)) return;
     // Último envío al terminar: si con él llega al 90%, la lección se completa
     // sola; si la confirmación del servidor llega después, unlockAfterCleanWatch
@@ -2078,47 +2098,6 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
                     meetingUrl={currentVideo.meetingUrl || (activeLiveMeeting?.id === currentVideo.id ? activeLiveMeeting.meetingUrl : undefined)}
                   />
                 )}
-
-
-                {/* Notificación destacada cuando está en la última lección de un módulo con examen */}
-                {(() => {
-                  if (!currentModule || !currentModule.videos || currentModule.videos.length === 0) return null;
-                  const isLastLesson = activeVideoIndex >= currentModule.videos.length - 1;
-                  const hasQuiz =
-                    pluginManager.isEnabled('interactive-quizzes') && getModuleQuestionCount(currentModule.id) > 0;
-
-                  if (isLastLesson && hasQuiz) {
-                    return (
-                      <div className="mt-3 mx-4 lg:mx-0 p-4 rounded-2xl bg-surface border border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg dark:shadow-xl">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="p-2.5 rounded-xl text-brand-cyan shrink-0 border border-line">
-                            <Award className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-xs font-semibold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
-                              <span>{t('ultimaLeccionDelModulo', '🎯 ¡Última lección del módulo!')}</span>
-                              <span className="text-[10px] text-brand-cyan border border-brand-cyan/40 px-2 py-0.5 rounded-full font-semibold">
-                                {t('examenRequerido', 'Examen Requerido')}
-                              </span>
-                            </h4>
-                            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
-                              {t('examSigueTrasLeccion', 'Al completar esta lección sigue el examen de «{{module}}», como una lección más.', { module: currentModule.title })}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => abrirExamen(activeModuleIndex)}
-                          className="btn-brand-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-lg cursor-pointer"
-                        >
-                          <CheckSquare className="w-4 h-4 text-warning-light" />
-                          <span>{t('rendirElExamen', 'Rendir el examen')}</span>
-                        </button>
-                      </div>
-                    );
-                  }
-                  return null;
-                })()}
               </>
             )}
             </>

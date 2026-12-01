@@ -119,6 +119,8 @@ export const SUPPORTED_TTS_VOICES: TTSVoiceOption[] = [
 
 export interface SpeakOptions {
   text: string;
+  /** Identifica qué botón lanzó el audio, para que solo ese pase a «Detener». */
+  key?: string;
   voiceId?: string;
   speed?: number;
   pitch?: number;
@@ -199,8 +201,26 @@ class TTSService {
     return this.cachedVoices;
   }
 
+  /** Clave del audio que está sonando ahora (null si no suena nada). */
+  private playingKey: string | null = null;
+  private listeners = new Set<() => void>();
+
+  public getPlayingKey = (): string | null => this.playingKey;
+
+  public subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  private setPlaying(key: string | null): void {
+    if (this.playingKey === key) return;
+    this.playingKey = key;
+    this.listeners.forEach((listener) => listener());
+  }
+
   public stop(): void {
     this.speakToken++;
+    this.setPlaying(null);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       this.activeUtterance = null;
@@ -210,12 +230,13 @@ class TTSService {
   /**
    * Prueba instantánea de voz para una opción específica
    */
-  public async testVoice(voiceId: string, speed: number = 1.0): Promise<void> {
+  public async testVoice(voiceId: string, speed: number = 1.0, key?: string): Promise<void> {
     const voiceObj = SUPPORTED_TTS_VOICES.find((v) => v.id === voiceId) || SUPPORTED_TTS_VOICES[0];
     await this.speak({
       text: voiceObj.sampleText,
       voiceId: voiceObj.id,
       speed,
+      key,
     });
   }
 
@@ -248,9 +269,17 @@ class TTSService {
   /**
    * Reproduce el audio usando Web Speech API o Fallback de sintetizador de audio
    */
-  public async speak(options: SpeakOptions): Promise<void> {
+  public async speak(rawOptions: SpeakOptions): Promise<void> {
     this.stop();
     const token = ++this.speakToken;
+    this.setPlaying(rawOptions.key ?? null);
+    // Al terminar o fallar, el botón vuelve a «Escuchar», salvo que ya suene otro audio.
+    const finish = () => { if (token === this.speakToken) this.setPlaying(null); };
+    const options: SpeakOptions = {
+      ...rawOptions,
+      onEnd: () => { finish(); rawOptions.onEnd?.(); },
+      onError: (err) => { finish(); rawOptions.onError?.(err); },
+    };
 
     const hasSpeechApi = typeof window !== 'undefined' && 'speechSynthesis' in window;
 

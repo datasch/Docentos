@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Play, Pause, Award, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Play, Square, Award, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { TTSGuide } from '../types';
 import { ttsService } from '../lib/ttsService';
+import { useTtsPlaying } from '../lib/useTtsPlaying';
 import { useTranslation } from 'react-i18next'
 
 interface MentorTTSGuideWidgetProps {
@@ -11,27 +12,30 @@ interface MentorTTSGuideWidgetProps {
 
 export const MentorTTSGuideWidget: React.FC<MentorTTSGuideWidgetProps> = ({ guide, onRewardEarned }) => {
   const { t } = useTranslation()
-  const [isPlaying, setIsPlaying] = useState(false);
+  const audioKey = `guide:${guide.id}`;
+  // Sale del servicio: si otro audio la sustituye, el botón vuelve a «Escuchar Guía».
+  const isPlaying = useTtsPlaying(audioKey);
   const [isExpanded, setIsExpanded] = useState(false);
   const [claimedReward, setClaimedReward] = useState(false);
   const [speechProgress, setSpeechProgress] = useState(0);
 
   useEffect(() => {
-    setIsPlaying(false);
     setSpeechProgress(0);
     setClaimedReward(false);
     ttsService.stop();
+    // Al cerrar la lección o cambiar de guía, el audio se corta.
+    return () => { if (ttsService.getPlayingKey() === `guide:${guide.id}`) ttsService.stop(); };
   }, [guide.id]);
 
   const handlePlayTTS = () => {
     if (isPlaying) {
       ttsService.stop();
-      setIsPlaying(false);
+      setSpeechProgress(0);
       return;
     }
 
-    setIsPlaying(true);
     ttsService.speak({
+      key: audioKey,
       text: guide.scriptText,
       voiceId: guide.voiceId || 'es-ES-Carlos',
       speed: guide.voiceSpeed || 1.0,
@@ -40,7 +44,6 @@ export const MentorTTSGuideWidget: React.FC<MentorTTSGuideWidgetProps> = ({ guid
         setSpeechProgress(pct);
       },
       onEnd: () => {
-        setIsPlaying(false);
         setSpeechProgress(100);
         if (!claimedReward) {
           setClaimedReward(true);
@@ -50,17 +53,9 @@ export const MentorTTSGuideWidget: React.FC<MentorTTSGuideWidgetProps> = ({ guid
         }
       },
       onError: () => {
-        setIsPlaying(false);
+        setSpeechProgress(0);
       },
     });
-  };
-
-  const handleStopTTS = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsPlaying(false);
-    setSpeechProgress(0);
   };
 
   return (
@@ -106,8 +101,8 @@ export const MentorTTSGuideWidget: React.FC<MentorTTSGuideWidgetProps> = ({ guid
           >
             {isPlaying ? (
               <>
-                <Pause className="w-4 h-4" />
-                <span>{t('pausarVoz', 'Pausar Voz')}</span>
+                <Square className="w-4 h-4 fill-current" />
+                <span>{t('detener', 'Detener')}</span>
               </>
             ) : (
               <>

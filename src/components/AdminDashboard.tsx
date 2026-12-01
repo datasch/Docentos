@@ -19,6 +19,7 @@ import { avatarSrc } from '../lib/avatar.js';
 import { api, type ModerationHistoryEvent } from '../lib/api';
 import { User, UserRole, Course, Module, DriveVideoFile, TTSGuide, CertificateRecord, CourseEnrollmentRecord, CourseResource } from '../types';
 import { SUPPORTED_TTS_VOICES, ttsService } from '../lib/ttsService';
+import { useTtsPlaying } from '../lib/useTtsPlaying';
 import { PluginManagerView } from './PluginManagerView';
 import { AdminOverview } from './AdminOverview';
 import { LandingPageEditor } from './LandingPageEditor';
@@ -380,7 +381,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, cou
   const [ttsTargetVideoId, setTtsTargetVideoId] = useState(course?.modules[0]?.videos[0]?.id || '');
   const [ttsSuccessMsg, setTtsSuccessMsg] = useState('');
   const [ttsErrorMsg, setTtsErrorMsg] = useState('');
-  const [isPreviewingAudio, setIsPreviewingAudio] = useState(false);
+  // Se lee del servicio: si otro audio la sustituye, el botón vuelve a «Escuchar vista previa».
+  const isPreviewingAudio = useTtsPlaying('admin-tts:preview');
   const [isGeneratingAiScript, setIsGeneratingAiScript] = useState(false);
 
   useEffect(() => {
@@ -708,6 +710,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, cou
   };
 
   const handlePreviewAudio = () => {
+    // El mismo botón detiene la vista previa si ya está sonando.
+    if (ttsService.getPlayingKey() === 'admin-tts:preview') {
+      ttsService.stop();
+      return;
+    }
     if (!ttsScript.trim()) {
       alert(t('porFavorEscribeUnScriptParaLaGuiaAntesDe', 'Por favor escribe un script para la guía antes de previsualizar el audio.'));
       return;
@@ -719,13 +726,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, cou
     }
 
     // Misma ruta que el resto de la app (voz elegida, fragmentos y reintento), no una copia aparte.
-    setIsPreviewingAudio(true);
     ttsService.speak({
       text: ttsScript,
       voiceId: ttsVoice,
       speed: ttsSpeed,
-      onEnd: () => setIsPreviewingAudio(false),
-      onError: () => setIsPreviewingAudio(false),
+      key: 'admin-tts:preview',
     });
   };
 

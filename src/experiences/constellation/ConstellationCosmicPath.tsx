@@ -126,18 +126,27 @@ function getCaminoData(
   n: number,
   startGlobalIndex: number = 0,
   hasPrevModule: boolean = false,
-  hasNextModule: boolean = true
+  hasNextModule: boolean = true,
+  hasExam: boolean = false
 ) {
   const stepY = 165;
   const topOffset = 105;
   const bottomOffset = 95;
+  // El examen cierra el módulo en el centro de la ruta. Su paso es mayor para
+  // no chocar con el «Ver más» de la última lección.
+  const examStepY = 205;
+  const examBottomOffset = 120;
 
-  const height = n <= 1 ? 280 : topOffset + (n - 1) * stepY + bottomOffset;
+  const lessonsHeight = n <= 1 ? 280 : topOffset + (n - 1) * stepY + bottomOffset;
+  const lastLessonY = n === 1 ? lessonsHeight / 2 : topOffset + (n - 1) * stepY;
+  const withExam = hasExam && n > 0;
+  const examY = lastLessonY + examStepY;
+  const height = withExam ? examY + examBottomOffset : lessonsHeight;
   const vh = height;
   const pos: [number, number][] = [];
 
   for (let i = 0; i < n; i++) {
-    const yPx = n === 1 ? height / 2 : topOffset + i * stepY;
+    const yPx = n === 1 ? lessonsHeight / 2 : topOffset + i * stepY;
     const yPct = (yPx / height) * 100;
     
     // Alternancia suave izquierda (34%) / derecha (66%) continua a través de todos los módulos
@@ -145,6 +154,8 @@ function getCaminoData(
     const xPct = isRight ? 66 : 34;
     pos.push([xPct, Math.round(yPct * 10) / 10]);
   }
+  // La última posición es la del examen cuando el módulo lo tiene.
+  if (withExam) pos.push([50, Math.round((examY / height) * 1000) / 10]);
 
   // Generar curva cubic Bézier con tangentes verticales suaves en cada punto
   const pts = pos.map(([px, py]) => ({ x: px * 3.4, y: (py * vh) / 100 }));
@@ -183,6 +194,147 @@ function getCaminoData(
     height,
   };
 }
+
+type ExamenEstado = 'locked' | 'available' | 'passed';
+
+/**
+ * Isla «Examen» que cierra el camino de un módulo.
+ *
+ * Es la misma roca que las lecciones, con un anillo dorado y el icono de examen
+ * para reconocerla de un vistazo. Se abre al completar las lecciones del módulo y
+ * aprobarlo abre el módulo siguiente (o el certificado, si es el final).
+ */
+const ExamenIsla: React.FC<{
+  module: Module;
+  moduleNumber: number;
+  isFinal: boolean;
+  state: ExamenEstado;
+  position: [number, number];
+  onToggle: () => void;
+  onOpen: () => void;
+}> = ({ module, moduleNumber, isFinal, state, position, onToggle, onOpen }) => {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Igual que la ficha de una misión: se cierra al pulsar fuera o con Escape.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setIsOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setIsOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const titulo = isFinal
+    ? t('path.examFinal', 'Examen final')
+    : t('path.examModule', { n: moduleNumber, defaultValue: 'Examen del módulo {{n}}' });
+  const estado =
+    state === 'passed'
+      ? t('path.examPassed', 'Aprobado')
+      : state === 'available'
+        ? t('path.examAvailable', 'Disponible')
+        : t('path.examLocked', 'Completa las lecciones del módulo para desbloquearlo');
+  const claseEstado = state === 'passed' ? 'aprobado' : state === 'available' ? 'disponible' : 'cerrada';
+  const [x, y] = position;
+  const detailId = `exam-detail-${module.id}`;
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        data-state={state}
+        className={`isla examen ${claseEstado} focus:outline-none focus:ring-2 focus:ring-(--th-foco) focus:ring-offset-2 focus:ring-offset-[#0a0a0f] rounded-2xl`}
+        style={{ left: `${x}%`, top: `${y}%`, zIndex: isOpen ? 20 : 15 }}
+        aria-label={`${titulo}: ${module.title}. ${estado}`}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? detailId : undefined}
+        onClick={() => {
+          onToggle();
+          setIsOpen((prev) => !prev);
+        }}
+      >
+        <span className="isla-roca" aria-hidden="true">
+          {state === 'passed' ? <Check strokeWidth={3} /> : <ClipboardCheck />}
+          {state === 'locked' && (
+            <span className="examen-candado">
+              <Lock />
+            </span>
+          )}
+        </span>
+        <span className="rotulo" aria-hidden="true">
+          <span className="examen-titulo">{titulo}</span>
+          {state === 'passed' && <span className="examen-detalle">{estado}</span>}
+        </span>
+      </button>
+
+      {isOpen && (
+        <div
+          ref={popoverRef}
+          id={detailId}
+          role="region"
+          aria-labelledby={`exam-title-${module.id}`}
+          className="mision-popover"
+          style={{ left: '50%', bottom: `calc(${100 - y}% + 64px)` }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <span className="pt-1 text-sm font-medium text-ink-muted">{module.title}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                buttonRef.current?.focus();
+              }}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              aria-label={t('common.close', 'Cerrar')}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <h3 id={`exam-title-${module.id}`} className="mt-1 text-lg font-semibold leading-snug text-ink">
+            {titulo}
+          </h3>
+          {state !== 'locked' && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{estado}</p>}
+
+          {state === 'locked' ? (
+            <div className="mt-5 flex items-start gap-2 rounded-lg bg-raised p-3 text-sm text-ink-soft">
+              <Lock size={16} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <p>{estado}</p>
+            </div>
+          ) : (
+            <div className="mt-5 border-t border-line pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onOpen();
+                }}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-cyan px-4 py-2.5 text-sm font-semibold text-on-brand transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan"
+              >
+                {state === 'passed' ? t('path.examReview', 'Ver examen') : t('rendirElExamen', 'Rendir el examen')}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+};
 
 /**
  * Pista de Camino de Islas para un módulo individual
@@ -225,6 +377,14 @@ interface ModuloCaminoTrackProps {
   allMissionsCompleted: boolean;
   canAccessMission: (globalIndex: number) => boolean;
   celebratingMissionId: string | null;
+  /** Examen del módulo: última isla de su camino. Sin valor, el módulo no tiene examen. */
+  exam?: {
+    isFinal: boolean;
+    state: ExamenEstado;
+    /** El orbe está aquí: falta aprobarlo para seguir, o es el final de la ruta ya terminada. */
+    hasOrb: boolean;
+    onOpen: () => void;
+  };
 }
 
 const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
@@ -245,6 +405,7 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
   allMissionsCompleted,
   canAccessMission,
   celebratingMissionId,
+  exam,
 }) => {
   const { t } = useTranslation();
   const baseRef = useRef<SVGPathElement>(null);
@@ -261,10 +422,12 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
   const n = missions.length;
   const startGlobalIndex = missions[0]?.globalIndex ?? 0;
   const hasPrevModule = modIdx > 0;
+  const hasExam = Boolean(exam);
+  const isExamPending = hasExam && exam?.state !== 'passed';
   const hasNextModule = true; // Siempre continúa hacia el siguiente módulo o hacia el certificado
   const caminoConfig = useMemo(
-    () => getCaminoData(n, startGlobalIndex, hasPrevModule, hasNextModule),
-    [n, startGlobalIndex, hasPrevModule, hasNextModule]
+    () => getCaminoData(n, startGlobalIndex, hasPrevModule, hasNextModule, hasExam),
+    [n, startGlobalIndex, hasPrevModule, hasNextModule, hasExam]
   );
   const { pos, ruta, viewBox, vh, height } = caminoConfig;
 
@@ -273,6 +436,7 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
   // Determinar la misión activa dentro de este módulo
   const moduleActiveIndex = missions.findIndex((m) => m.video.id === activeVideoId);
   const hasActiveMission = moduleActiveIndex !== -1;
+  const isOrbAtExam = Boolean(exam?.hasOrb);
 
   // Cuántas completadas en este módulo
   const moduleCompletedCount = missions.filter((m) => isCompleted(m.video.id)).length;
@@ -300,7 +464,8 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
 
     let targetDistance = 0;
     if (isModuleAllCompleted) {
-      targetDistance = total;
+      // La estela no pasa del examen mientras siga sin aprobarse.
+      targetDistance = isExamPending ? tramosRef.current[n] ?? total : total;
     } else if (hasActiveMission && tramosRef.current[moduleActiveIndex] !== undefined) {
       targetDistance = tramosRef.current[moduleActiveIndex];
     } else if (moduleCompletedCount > 0) {
@@ -309,10 +474,12 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
     }
 
     estela.style.strokeDashoffset = String(4000 - targetDistance);
-  }, [moduleActiveIndex, isModuleAllCompleted, moduleCompletedCount, pos, vh, hasActiveMission]);
+  }, [moduleActiveIndex, isModuleAllCompleted, moduleCompletedCount, pos, vh, hasActiveMission, isExamPending, n]);
 
   // Posición del orbe flotante de LogoIA
-  const orbIdx = hasActiveMission 
+  const orbIdx = isOrbAtExam
+    ? n
+    : hasActiveMission
     ? moduleActiveIndex 
     : isModuleAllCompleted 
       ? Math.max(0, n - 1) 
@@ -640,8 +807,20 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
           );
         })}
 
+        {exam && pos[n] && (
+          <ExamenIsla
+            module={module}
+            moduleNumber={modIdx + 1}
+            isFinal={exam.isFinal}
+            state={exam.state}
+            position={pos[n]}
+            onToggle={() => setSelectedNode(null)}
+            onOpen={exam.onOpen}
+          />
+        )}
+
         {/* El ser de IA vivo «Prisma» dentro de su orbe viajando sobre la isla activa de este módulo */}
-        {hasActiveMission && (
+        {(hasActiveMission || isOrbAtExam) && (
           <div
             id="celestial-orb-target"
             className="ser-en-camino"
@@ -650,7 +829,7 @@ const ModuloCaminoTrack: React.FC<ModuloCaminoTrackProps> = ({
               top: `${donde[1]}%` 
             }}
           >
-            {allMissionsCompleted ? (
+            {allMissionsCompleted && !isExamPending ? (
               /* Cuando todas las misiones están completadas: el orbe celestial cambia al círculo morado con el check blanco radiante de la imagen */
               <div 
                 className="w-full h-full rounded-full flex items-center justify-center border-2 border-white/80"
@@ -702,68 +881,6 @@ const ChristmasGoalDecor: React.FC = () => (
     ))}
   </>
 );
-
-/**
- * Lección «Examen» al final de un módulo.
- *
- * El examen ya no va escondido dentro de la última lección: es una parada propia
- * de la ruta. Se abre al completar las lecciones del módulo, queda marcado al
- * aprobarlo y es lo que abre el módulo siguiente (o el certificado, si es el final).
- */
-const ExamenDeModuloStop: React.FC<{
-  module: Module;
-  moduleNumber: number;
-  isFinal: boolean;
-  questionCount: number;
-  state: 'locked' | 'available' | 'passed';
-  onOpen: () => void;
-}> = ({ module, moduleNumber, isFinal, questionCount, state, onOpen }) => {
-  const { t } = useTranslation();
-  const titulo = isFinal ? t('path.examFinal', 'Examen final') : t('path.examModule', { n: moduleNumber, defaultValue: 'Examen del módulo {{n}}' });
-  const estado =
-    state === 'passed'
-      ? t('path.examPassed', 'Aprobado')
-      : state === 'available'
-        ? t('path.examAvailable', { count: questionCount, defaultValue: 'Disponible · {{count}} preguntas' })
-        : t('path.examLocked', 'Completa las lecciones del módulo para desbloquearlo');
-  return (
-    <div className="relative z-10 flex justify-center px-4 pt-2 pb-6">
-      <button
-        type="button"
-        onClick={onOpen}
-        disabled={state === 'locked'}
-        data-state={state}
-        aria-label={`${titulo}: ${module.title}. ${estado}`}
-        className={`academy-exam-stop flex w-full max-w-md items-center gap-4 rounded-2xl border bg-surface px-5 py-4 text-left shadow-sm transition-colors ${
-          state === 'passed'
-            ? 'border-success/50'
-            : state === 'available'
-              ? 'border-brand-cyan hover:bg-brand-cyan/10 cursor-pointer'
-              : 'border-line cursor-not-allowed opacity-80'
-        }`}
-      >
-        <span
-          aria-hidden
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
-            state === 'passed'
-              ? 'border-success/50 bg-success/10 text-success-light'
-              : state === 'available'
-                ? 'border-brand-cyan/50 bg-brand-cyan/10 text-brand-cyan'
-                : 'border-line bg-raised text-ink-muted'
-          }`}
-        >
-          {state === 'passed' ? <Check className="h-5 w-5" /> : state === 'locked' ? <Lock className="h-5 w-5" /> : <ClipboardCheck className="h-5 w-5" />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">{titulo}</span>
-          <span className="block truncate text-meta text-ink-soft">{module.title}</span>
-          <span className={`mt-0.5 block text-micro ${state === 'passed' ? 'text-success-light' : state === 'available' ? 'text-brand-cyan' : 'text-ink-muted'}`}>{estado}</span>
-        </span>
-        {state === 'available' && <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-brand-cyan" />}
-      </button>
-    </div>
-  );
-};
 
 export const ConstellationCosmicPath: React.FC<ConstellationCosmicPathProps> = ({
   course,
@@ -839,6 +956,37 @@ export const ConstellationCosmicPath: React.FC<ConstellationCosmicPathProps> = (
       activeVideoId = allMissions[allMissions.length - 1].video.id;
     }
   }
+
+  // Con un examen por aprobar el orbe se detiene en su isla: la lección siguiente
+  // sigue bloqueada. Misma regla que el visor (pluginManager.isModuleUnlocked).
+  const examenPendiente = (moduleId: string) =>
+    pluginManager.isEnabled('interactive-quizzes') &&
+    getModuleQuestionCount(moduleId) > 0 &&
+    !quizzesPluginEngine.getUserAttempt(currentUser?.id || 'guest', moduleId)?.passed;
+  let orbExamModuleId: string | undefined;
+  const groupsWithMissions = modulesWithMissions.filter((group) => group.missions.length > 0);
+  for (let i = 0; i < groupsWithMissions.length; i++) {
+    const group = groupsWithMissions[i];
+    if (!group.isModuleComplete) break;
+    if (!examenPendiente(group.module.id)) continue;
+    const next = groupsWithMissions[i + 1];
+    if (!next || !pluginManager.isModuleUnlocked(safeModules, next.modIdx, currentUser?.id || 'guest')) {
+      orbExamModuleId = group.module.id;
+      break;
+    }
+  }
+  // Ruta terminada con examen final: el orbe se queda en él y no retrocede a la última lección.
+  const lastGroup = groupsWithMissions[groupsWithMissions.length - 1];
+  if (
+    !orbExamModuleId &&
+    lastGroup &&
+    allMissions.every((m) => isCompleted(m.video.id)) &&
+    pluginManager.isEnabled('interactive-quizzes') &&
+    getModuleQuestionCount(lastGroup.module.id) > 0
+  ) {
+    orbExamModuleId = lastGroup.module.id;
+  }
+  if (orbExamModuleId) activeVideoId = undefined;
 
   // Referencias para detectar transiciones de avance o finalización de misiones
   const prevCompletedSetRef = useRef<Set<string>>(new Set(completedVideoIds));
@@ -935,15 +1083,10 @@ export const ConstellationCosmicPath: React.FC<ConstellationCosmicPathProps> = (
     if (!prevMission) return true;
     if (!completedVideoIds.includes(prevMission.video.id)) return false;
 
-    // Si cruza de módulo, verificar si el módulo anterior exige quiz
+    // Los exámenes de los módulos anteriores: la misma regla que aplica el visor.
     const currentMission = allMissions[globalIdx];
-    if (currentMission && currentMission.module.id !== prevMission.module.id) {
-      const prevModQuizCount = getModuleQuestionCount(prevMission.module.id);
-      if (prevModQuizCount > 0) {
-        const attempt = quizzesPluginEngine.getUserAttempt(effectiveUserId, prevMission.module.id);
-        if (!attempt?.passed) return false;
-      }
-    }
+    const moduleIndex = safeModules.findIndex((m) => m.id === currentMission?.module.id);
+    if (!pluginManager.isModuleUnlocked(safeModules, moduleIndex, effectiveUserId)) return false;
 
     return true;
   };
@@ -1078,15 +1221,17 @@ export const ConstellationCosmicPath: React.FC<ConstellationCosmicPathProps> = (
             </div>
           ) : (
             modulesWithMissions.map((modGroup, index) => {
-              const isPrevModuleCompleted = index === 0 ? true : modulesWithMissions[index - 1].isModuleComplete;
+              const prevGroup = index === 0 ? null : modulesWithMissions[index - 1];
+              // El tramo hacia este módulo se enciende con el anterior terminado y su examen aprobado.
+              const isPrevModuleCompleted = !prevGroup || (prevGroup.isModuleComplete && !examenPendiente(prevGroup.module.id));
 
               const examQuestions = pluginManager.isEnabled('interactive-quizzes') ? getModuleQuestionCount(modGroup.module.id) : 0;
               const examPassed = examQuestions > 0 && Boolean(quizzesPluginEngine.getUserAttempt(effectiveUserId, modGroup.module.id)?.passed);
               const isLastModule = index === modulesWithMissions.length - 1;
 
               return (
-                <React.Fragment key={modGroup.module.id}>
                 <ModuloCaminoTrack
+                  key={modGroup.module.id}
                   module={modGroup.module}
                   modIdx={modGroup.modIdx}
                   seasonalTheme={seasonalTheme}
@@ -1104,18 +1249,17 @@ export const ConstellationCosmicPath: React.FC<ConstellationCosmicPathProps> = (
                   allMissionsCompleted={allMissionsCompleted}
                   canAccessMission={canAccessMission}
                   celebratingMissionId={celebratingMissionId}
+                  exam={
+                    examQuestions > 0 && modGroup.missions.length > 0
+                      ? {
+                          isFinal: isLastModule,
+                          state: examPassed ? 'passed' : modGroup.isModuleComplete ? 'available' : 'locked',
+                          hasOrb: modGroup.module.id === orbExamModuleId,
+                          onOpen: () => onOpenExam?.(modGroup.module),
+                        }
+                      : undefined
+                  }
                 />
-                {examQuestions > 0 && modGroup.missions.length > 0 && (
-                  <ExamenDeModuloStop
-                    module={modGroup.module}
-                    moduleNumber={modGroup.modIdx + 1}
-                    isFinal={isLastModule}
-                    questionCount={examQuestions}
-                    state={examPassed ? 'passed' : modGroup.isModuleComplete ? 'available' : 'locked'}
-                    onOpen={() => onOpenExam?.(modGroup.module)}
-                  />
-                )}
-                </React.Fragment>
               );
             })
           )}

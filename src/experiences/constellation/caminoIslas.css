@@ -675,6 +675,117 @@ html[data-color-mode="light"] .isla-vermas:hover {
   color: var(--th-tinta-suave);
 }
 
+/* ---------- Isla «Examen» ----------
+   La misma roca que las lecciones, algo mayor y con un anillo dorado que abraza
+   también su base. El dorado es el de la meta y el certificado. */
+.isla.examen {
+  --examen-oro: #fbbf24;
+  translate: -50% -39px;
+  gap: 24px;
+}
+
+html[data-color-mode="light"] .isla.examen {
+  --examen-oro: #b45309;
+}
+
+.isla.examen .isla-roca {
+  width: 96px;
+  height: 78px;
+}
+
+.isla.examen .isla-roca::before {
+  content: '';
+  position: absolute;
+  inset: -8px -10px -19px;
+  border: 2px solid var(--examen-oro);
+  border-radius: 50% 50% 48% 52% / 56% 56% 44% 44%;
+  pointer-events: none;
+}
+
+.isla.examen .isla-roca svg {
+  color: var(--examen-oro);
+}
+
+.isla.examen .rotulo {
+  width: 188px;
+  flex-direction: column;
+}
+
+.academy-ui .academy-study-path .isla.examen .rotulo {
+  border-color: var(--examen-oro);
+  padding: 0.25rem 0.5rem;
+}
+
+.examen-titulo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.examen-detalle {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-ink-soft);
+}
+
+/* Cerrado: se apaga la roca, pero el anillo sigue diciendo que es un examen. */
+.isla.examen.cerrada .isla-roca {
+  filter: none;
+}
+
+.isla.examen.cerrada .isla-roca::before {
+  border-style: dashed;
+  opacity: .75;
+}
+
+.isla.examen.cerrada .isla-roca > svg {
+  opacity: .7;
+}
+
+.examen-candado {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.isla.examen .examen-candado svg {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.isla.examen.disponible .isla-roca::before {
+  animation: examen-anillo 2.4s ease-in-out infinite;
+}
+
+.isla.examen.aprobado .isla-roca {
+  border-color: #b45309;
+  background: linear-gradient(180deg, #fde68a 0 38%, #f59e0b 39%, #d97706 100%);
+}
+
+.isla.examen.aprobado .isla-roca svg {
+  color: #451a03;
+}
+
+@keyframes examen-anillo {
+  50% { transform: scale(1.06); opacity: .55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isla.examen.disponible .isla-roca::before { animation: none; }
+}
+
 /* ---------- Popover de Misión al hacer clic ---------- */
 .mision-popover {
   position: absolute;

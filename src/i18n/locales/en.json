@@ -174,9 +174,9 @@
     "examModule": "Module {{n}} exam",
     "examFinal": "Final exam",
     "examPassed": "Passed",
-    "examAvailable_one": "Available · {{count}} question",
-    "examAvailable_other": "Available · {{count}} questions",
-    "examLocked": "Finish the module's lessons to unlock it"
+    "examAvailable": "Available",
+    "examLocked": "Finish the module's lessons to unlock it",
+    "examReview": "View exam"
   },
   "viewer": {
     "tracingRoute": "Tracing the Stellar Learning Path...",
@@ -1086,8 +1086,6 @@
   "salirDelModoCine": "Exit cinema mode",
   "leccionSiguienteBloqueadaCompletaEsta": "Next lesson locked: complete this lesson to continue",
   "completaEstaLeccionParaContinuar": "Complete this lesson to continue",
-  "ultimaLeccionDelModulo": "🎯 Last lesson of the module!",
-  "examenRequerido": "Exam Required",
   "rendirElExamen": "Take the exam",
   "moduloIdxTitle": "Module {{idx}}: {{title}}",
   "sesionesGeneralesDelCurso": "General Course Sessions",
@@ -2880,6 +2878,9 @@
   "xpRewardExp": "+{{xpReward}} EXP",
   "leccionNoDisponible": "Lesson not available",
   "escuchar": "Listen",
+  "detener": "Stop",
+  "detenerVozName": "Stop {{name}}",
+  "repetirAudio": "Replay audio",
   "nuevaGuiaDeAudio": "New audio guide",
   "ejBienvenidaAlModulo": "E.g. Welcome to the module",
   "leccionDeDestino": "Target lesson",
@@ -3216,6 +3217,5 @@
   "editarVideoTitle": "Edit video {{title}}",
   "editarVideo": "Edit video",
   "enlaceOIdDeVideo": "Video link or ID (Drive / YouTube / URL)",
-  "examContinuar": "Continue",
-  "examSigueTrasLeccion": "After this lesson comes the «{{module}}» exam, as one more lesson."
+  "examContinuar": "Continue"
 }

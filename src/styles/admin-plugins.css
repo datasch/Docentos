@@ -31,10 +31,6 @@
 @media (hover: hover) and (pointer: fine) {
   [data-mentor-ui='modern'] .admin-plugins__config:hover, [data-mentor-ui='modern'] .admin-plugins__sync:hover { background: var(--mentor-raised); border-color: var(--mentor-text); }
 }
-[data-mentor-ui='modern'] .admin-plugins__list[data-view='cards'] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
-[data-mentor-ui='modern'] .admin-plugins__list[data-view='cards'] .admin-plugins__item { grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: start; padding: 20px; }
-[data-mentor-ui='modern'] .admin-plugins__list[data-view='cards'] .admin-plugins__controls { grid-column: 1 / -1; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--pl-line); }
-[data-mentor-ui='modern'] .admin-plugins__list[data-view='cards'] .admin-plugins__state { flex: 1; }
 [data-mentor-ui='modern'] .admin-plugins__empty { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 160px; margin: 0; padding: 32px; border: 1px solid var(--pl-line); border-radius: 12px; background: var(--mentor-surface); color: var(--mentor-muted); font-size: 14px; text-align: center; }
 [data-mentor-ui='modern'] .admin-plugins__empty > svg { flex: none; width: 24px; height: 24px; }
 [data-mentor-ui='modern'] .admin-plugins__empty p { max-width: 44ch; margin: 0; }
