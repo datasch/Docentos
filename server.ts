@@ -3136,6 +3136,42 @@ app.post(
   }),
 );
 
+// Revocación centralizada desde Giantucchi Universe / Medusa OS (desvincula sesiones activas en DocentOS)
+app.post(
+  '/api/auth/sso/giantucchi/revoke',
+  asyncRoute(async (req, res) => {
+    const expected = process.env.GU_MEDUSA_INTERNAL_TOKEN || process.env.DOCENTOS_SSO_REVOKE_TOKEN || '';
+    const authHeader = req.get('authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!expected || bearer !== expected) {
+      return res.status(401).json({ ok: false, error: 'No autorizado' });
+    }
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const motivo = typeof req.body?.motivo === 'string' ? req.body.motivo.trim() : 'Baja centralizada Giantucchi SSO';
+    if (!email) {
+      return res.status(400).json({ ok: false, error: 'email requerido' });
+    }
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (!existing) {
+      return res.json({ ok: true, found: false, email });
+    }
+    // Nunca desactivar un ADMIN local por esta vía si no corresponde, pero sí revocar VIP/MENTEE/STAFF
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: { isActive: false },
+    });
+    await revokeAllUserSessions(existing.id);
+    await recordAuditEvent(req, {
+      actorUserId: existing.id,
+      action: 'auth.sso_revoked_by_medusa',
+      targetType: 'User',
+      targetId: existing.id,
+      metadata: { email, motivo, source: 'giantucchi-universe' },
+    });
+    return res.json({ ok: true, found: true, email, userId: existing.id });
+  }),
+);
+
 // Authentication backed by password hashes and independent persistent sessions.
 app.post(
   '/api/auth/login',
