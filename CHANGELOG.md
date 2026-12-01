@@ -12,6 +12,32 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.1.10] - 2026-12-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Detener los audios de voz.** En Audio TTS, en las guías de las lecciones y en el recorrido del asistente, el mismo botón que reproduce el audio pasa a «Detener» mientras suena. Al cerrar la lección o salir de Audio TTS, el audio se corta.
+
+### Changed
+
+- **El examen es un domo más de la ruta.** Sustituye a la tarjeta que cerraba cada módulo: tiene la misma forma que las lecciones, con un anillo dorado y un icono de examen, y se distingue si está bloqueado, disponible o aprobado. Ya no muestra el número de preguntas.
+- **El orbe se detiene en el examen pendiente.** Al terminar las lecciones de un módulo, el orbe y el camino iluminado se quedan en su examen hasta aprobarlo, en vez de pasar a una lección bloqueada. Al aprobar el examen final, el orbe se queda en él.
+- **Sin aviso de «Rendir el examen» bajo el video.** La lección anterior al examen se ve como las demás: el examen se abre solo al terminar el video.
+- **Admin → Plugins:** se muestra siempre en lista; se retira la vista de tarjetas.
+
+### Fixed
+
+- **Volver a ver la última lección también lleva al examen.** Si ya estaba completada y el examen seguía pendiente, al terminar el video no se abría nada.
+- **La ruta ya no ofrece iniciar lecciones bloqueadas por un examen anterior:** aplica la misma regla que el visor de lecciones.
+- **Al entrar al curso se abre lo que corresponde:** la ruta espera a conocer los exámenes aprobados antes de abrir la siguiente lección o el examen.
+- **«Ver más» de la última lección** ya no queda tapado por el examen del módulo.
+
+### Security
+
+- **Dependencia `cross-spawn` actualizada de 7.0.6 a 7.1.2** por un aviso crítico (GHSA-ghv9-86vm-4v8m). Solo afecta a Windows; los despliegues en contenedor no estaban expuestos.
+
 ## [2.1.9] - 2026-11-30
 
 **No migra el esquema de base de datos.**
