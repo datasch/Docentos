@@ -2987,8 +2987,13 @@ app.post(
 
     const { email, password, accessToken } = parsed.data;
     const SUPABASE_URL = process.env.SUPABASE_URL || 'https://sb.giantucchi.com';
-    const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk0NDAwOTY1LCJleHAiOjIxMDk3NjA5NjV9.2tESYbEE8c-oXvPRb-Uo-9DUuceElLJjz3BSoA99TXM';
-    const SUPABASE_SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTQ0MDA5NjUsImV4cCI6MjEwOTc2MDk2NX0.FrBQRfhW-aB0Gq9b52Aa4zxEYSG1Ybv80R1nYaR2kzo';
+    // Las claves de sb.giantucchi.com NUNCA van en el código: solo por variables de entorno.
+    const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || '';
+    const SUPABASE_SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    if (!SUPABASE_ANON || !SUPABASE_SERVICE) {
+      console.error('SSO Giantucchi: faltan SUPABASE_ANON_KEY o SUPABASE_SERVICE_ROLE_KEY en el entorno.');
+      return res.status(500).json({ error: 'El inicio de sesión con Giantucchi no está configurado en el servidor' });
+    }
 
     let authUser: any = null;
     let tokenToUse = accessToken;
