@@ -1381,13 +1381,13 @@ body[data-color-mode="light"],
    fondo tintado; lo no seleccionado no lleva borde ni fondo.
    Las pestañas subrayadas (.admin-resources-shell__media y .landing-tabs) y los
    carriles segmentados (.mentor-publication-filters) llevan su propio diseño. */
-[data-color-mode="light"] button[aria-pressed="true"]:not([data-mentor-ui='modern'] .mentor-publication-filters button):not([data-mentor-ui='modern'] .admin-resources-shell__media button):not([data-mentor-ui='modern'] .landing-tabs button) {
+[data-color-mode="light"] button[aria-pressed="true"]:not(.admin-verano-toggle):not([data-mentor-ui='modern'] .mentor-publication-filters button):not([data-mentor-ui='modern'] .admin-resources-shell__media button):not([data-mentor-ui='modern'] .landing-tabs button) {
   background-color: transparent !important;
   border: 1px solid rgba(var(--brand-accent-rgb), 0.5) !important;
   color: var(--color-brand-cyan) !important;
   font-weight: 600 !important;
 }
-[data-color-mode="light"] button[aria-pressed="false"]:not([data-mentor-ui='modern'] .mentor-publication-filters button):not([data-mentor-ui='modern'] .admin-resources-shell__media button):not([data-mentor-ui='modern'] .landing-tabs button) {
+[data-color-mode="light"] button[aria-pressed="false"]:not(.admin-verano-toggle):not([data-mentor-ui='modern'] .mentor-publication-filters button):not([data-mentor-ui='modern'] .admin-resources-shell__media button):not([data-mentor-ui='modern'] .landing-tabs button) {
   background-color: transparent !important;
   border: 1px solid transparent !important;
   color: var(--color-ink-soft) !important;

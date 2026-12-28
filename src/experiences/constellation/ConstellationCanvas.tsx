@@ -336,7 +336,7 @@ export const ConstellationCanvas: React.FC<{
       if (!fullScreen || window.innerWidth < 768 || motionPreference.matches) return;
       if (isBodyScrollLocked()) return;
       targetScrollY = window.scrollY;
-      const cutoffY = 1400;
+      const cutoffY = 1000;
 
       // Si el lienzo estaba pausado por scroll profundo y el usuario regresa arriba, reactivar de inmediato
       if (targetScrollY < cutoffY && isCanvasPaused && isTabVisible) {
@@ -370,7 +370,8 @@ export const ConstellationCanvas: React.FC<{
 
     const resize = () => {
       const isMobile = window.innerWidth < 768;
-      const dpr = isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
+      // El lienzo de fondo prioriza fluidez: 1x de densidad evita rellenar millones de píxeles por fotograma
+      const dpr = isMobile || fullScreen ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
       width = fullScreen ? window.innerWidth : Math.max(1, container?.clientWidth || 400);
       height = fullScreen ? window.innerHeight : Math.max(1, container?.clientHeight || 320);
       canvas.width = Math.floor(width * dpr);
@@ -410,8 +411,8 @@ export const ConstellationCanvas: React.FC<{
     // 1. Inicialización de partículas con geometría base cerebral y fallback del Logo Giantucchi + Gorro de triángulos
     const particles: Particle3D[] = [];
     const isMobileInitial = width < 768;
-    // Densidad balanceada en el punto óptimo (360 en PC, 120 en móvil para 60 FPS garantizados)
-    const actualParticleCount = particleCount ?? (fullScreen ? (isMobileInitial ? 120 : 360) : (window.innerWidth < 640 ? 180 : 360));
+    // Densidad balanceada: 260 triángulos en escritorio y 100 en móvil mantienen la silueta nítida con menos carga por fotograma
+    const actualParticleCount = particleCount ?? (fullScreen ? (isMobileInitial ? 100 : 260) : (window.innerWidth < 640 ? 140 : 240));
     // Escala del logo y cerebro: incrementada en móvil para mayor presencia e impacto visual
     const brainScale = isMobileInitial
       ? Math.min(width * 0.48, height * 0.38)
@@ -654,7 +655,7 @@ export const ConstellationCanvas: React.FC<{
 
     // 2. Partículas ambientales flotantes en todo el espacio
     const isMobileScreen = width < 768;
-    const ambientCount = isMobileScreen ? 12 : 28;
+    const ambientCount = isMobileScreen ? 10 : 20;
     const ambientParticles: AmbientTriangle[] = [];
     for (let i = 0; i < ambientCount; i++) {
       ambientParticles.push({
@@ -748,8 +749,17 @@ export const ConstellationCanvas: React.FC<{
       }
     };
 
-    const render = () => {
+    // Límite de ~90 FPS: en pantallas de 120/144 Hz evita recalcular y pintar el doble sin beneficio visible
+    const MIN_FRAME_MS = 11;
+    let lastRenderAt = 0;
+
+    const render = (now: number = performance.now()) => {
       if (disposed || !isTabVisible || !isInView || pausedRef.current || (fullScreen && width < 768)) return;
+      if (now - lastRenderAt < MIN_FRAME_MS) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+      lastRenderAt = now;
 
       const isMobileNow = width < 768;
 
@@ -770,7 +780,7 @@ export const ConstellationCanvas: React.FC<{
       scrollVelocity = targetScrollY - lastScrollY;
       lastScrollY = targetScrollY;
 
-      const cutoffY = isMobileNow ? 480 : 1400;
+      const cutoffY = isMobileNow ? 480 : 1000;
 
       // Pausar y vaciar renderizado ÚNICAMENTE si tanto el scroll real como el interpolado están lejos del hero
       if (currentScrollY > cutoffY && targetScrollY > cutoffY) {
@@ -905,9 +915,12 @@ export const ConstellationCanvas: React.FC<{
       const sinS = Math.sin(swirlAngle);
 
       const logoScale = brainScale * (isMobileNow ? 1.08 : 0.95);
+      const sceneScale = fullScreen ? 1 : Math.min(width, height) / sceneSize;
 
-      // En móvil omitimos el trazo de borde para 50% menos llamadas al canvas y 60 FPS estables
-      const skipParticleStroke = isMobileNow;
+      // En móvil y durante el scroll/fragmentación en escritorio omitimos el trazo de borde:
+      // el relleno ya dibuja el mosaico y ahorramos cientos de llamadas a stroke() por fotograma
+      const isMorphing = fullScreen && (logoWeight < 0.98 || Math.abs(targetScrollY - currentScrollY) > 0.5);
+      const skipParticleStroke = isMobileNow || isMorphing;
 
       // Iteración y dibujado de los triángulos 3D de la constelación:
       // Forman el logotipo y el sombrero festivo 100% con triángulos reactivos
@@ -954,8 +967,7 @@ export const ConstellationCanvas: React.FC<{
         const dist = fov + z2;
         if (dist <= 10) continue;
 
-        const sceneScale = fullScreen ? 1 : Math.min(width, height) / sceneSize;
-        const scale = fov / dist * sceneScale;
+        const scale = (fov / dist) * sceneScale;
         const x2d = cx + x1 * scale;
         const y2d = cy + y2 * scale;
 

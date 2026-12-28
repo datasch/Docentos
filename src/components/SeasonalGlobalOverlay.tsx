@@ -1,7 +1,7 @@
 /**
- * Capa Global de Ambientación Festiva de DocentOS (Halloween & Navidad)
+ * Capa Global de Ambientación Festiva de DocentOS (Halloween, Navidad y Verano)
  * Transforma DocentOS en su totalidad durante fechas festivas:
- * - Efectos de partículas (Nieve cósmica para Navidad / Murciélagos y brumas astrales para Halloween)
+ * - Efectos de partículas (Nieve cósmica para Navidad / Murciélagos y brumas astrales para Halloween / Pétalos y motas doradas para el atardecer de Verano)
  * - Tira conmemorativa de temporada
  */
 
@@ -10,6 +10,38 @@ import { useSeasonalDisplay, SEASONAL_INFO } from '../lib/seasonalTheme';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import './seasonal-christmas.css';
+import './seasonal-summer.css';
+
+/** Flor tropical de cinco pétalos para la franja de verano. */
+const TropicalFlower: React.FC<{ mirror?: boolean }> = ({ mirror = false }) => (
+  <svg
+    aria-hidden
+    width="34"
+    height="34"
+    viewBox="0 0 40 40"
+    className="shrink-0"
+    style={mirror ? { transform: 'scaleX(-1)' } : undefined}
+  >
+    <g transform="translate(20 20)">
+      {[0, 72, 144, 216, 288].map((angle) => (
+        <ellipse key={angle} cx="0" cy="-11" rx="5.2" ry="9" fill={angle % 144 === 0 ? '#fbbf24' : '#f97316'} transform={`rotate(${angle})`} />
+      ))}
+      <circle cx="0" cy="0" r="4.4" fill="#ea580c" />
+      <circle cx="0" cy="0" r="1.9" fill="#7c2d12" />
+    </g>
+  </svg>
+);
+
+/** Hoja tropical que cae suavemente en verano. */
+const TropicalLeafShape: React.FC = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path
+      d="M16 30C16 21 16 11 16 2c4.4 4 8.4 7.2 13 8.2-4 2.2-7.6 5-10.5 8.8 4-.8 8-.6 11.5 0.4-3.8 2-7.4 4.2-10.4 7-0.8 0.9-1.7 2.2-3.6 3.6Z"
+      fill="currentColor"
+    />
+    <path d="M16 30C16 21 16 11 16 2" stroke="rgba(60,12,8,0.3)" strokeWidth="1.1" fill="none" />
+  </svg>
+);
 
 /** Ramita de acebo: dos hojas y tres bayas. `mirror` la gira para que el par quede simétrico. */
 const HollySprig: React.FC<{ mirror?: boolean }> = ({ mirror = false }) => (
@@ -50,6 +82,9 @@ export const SeasonalGlobalOverlay: React.FC = () => {
   const snowCount = narrowScreen ? 18 : 36;
   const batCount = narrowScreen ? 2 : 6;
   const emberCount = narrowScreen ? 4 : 10;
+  const leafCount = narrowScreen ? 4 : 8;
+  const moteCount = narrowScreen ? 5 : 10;
+  const LEAF_COLORS = ['#f59e0b', '#fb923c', '#dc2626', '#fbbf24', '#ea580c'];
 
   return (
     <>
@@ -133,6 +168,60 @@ export const SeasonalGlobalOverlay: React.FC = () => {
         </>
       )}
 
+      {showParticles && theme === 'verano' && !reduceMotion && (
+        <div
+          className="verano-ambient-container pointer-events-none fixed inset-0 z-30 overflow-hidden [will-change:transform]"
+          aria-hidden="true"
+        >
+          {/* Partículas diminutas y translúcidas: pétalos y motas de luz, sin tapar el contenido */}
+          {/* Hojas de atardecer cayendo suavemente */}
+          {Array.from({ length: leafCount }).map((_, i) => {
+            const baseLeft = ((i + 0.5) / leafCount) * 92 + 4;
+            const jitter = ((i * 13) % 7) - 3;
+            const left = Math.min(96, Math.max(2, baseLeft + jitter));
+            const size = 16 + (i % 4) * 7;
+            return (
+              <span
+                key={`leaf-${i}`}
+                className="verano-leaf"
+                style={
+                  {
+                    left: `${left.toFixed(2)}%`,
+                    '--verano-leaf-size': `${size}px`,
+                    '--verano-leaf-color': LEAF_COLORS[i % LEAF_COLORS.length],
+                    '--verano-leaf-duration': `${(13 + ((i * 1.9) % 8)).toFixed(2)}s`,
+                    '--verano-leaf-delay': `${((i * 1.47) % 10).toFixed(2)}s`,
+                  } as React.CSSProperties
+                }
+              >
+                <TropicalLeafShape />
+              </span>
+            );
+          })}
+
+          {/* Motas de luz doradas flotando */}
+          {Array.from({ length: moteCount }).map((_, i) => {
+            const size = 4 + (i % 4) * 2.5;
+            return (
+              <span
+                key={`mote-${i}`}
+                className="verano-mote"
+                style={
+                  {
+                    top: `${(i * 17 + 7) % 88}%`,
+                    left: `${(((i + 0.5) / moteCount) * 90 + 4).toFixed(2)}%`,
+                    width: `${size}px`,
+                    height: `${size}px`,
+                    '--verano-mote-duration': `${(5 + (i % 4) * 1.4).toFixed(2)}s`,
+                    '--verano-mote-delay': `${((i * 0.63) % 5).toFixed(2)}s`,
+                  } as React.CSSProperties
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+
       {showParticles && theme === 'halloween' && (
         <div className="halloween-ambient-container pointer-events-none fixed inset-0 z-30 overflow-hidden [will-change:transform]" aria-hidden="true">
           {/* Murciélagos flotantes (solo 2 en móviles) */}
@@ -181,12 +270,27 @@ export const SeasonalGlobalOverlay: React.FC = () => {
           role="region"
           aria-label={t('avisoDeFestividadActiva', 'Aviso de festividad activa')}
           className="seasonal-banner relative z-40 w-full select-none"
-          style={{ backgroundColor: theme === 'halloween' ? '#2a1608' : '#12382a', color: theme === 'halloween' ? '#fed7aa' : '#fef3c7' }}
+          style={{
+            backgroundColor: theme === 'halloween' ? '#2a1608' : theme === 'verano' ? '#3a0d12' : '#12382a',
+            color: theme === 'halloween' ? '#fed7aa' : theme === 'verano' ? '#ffe7c2' : '#fef3c7',
+          }}
         >
           <div className="mx-auto flex min-h-11 max-w-[1280px] items-center justify-center gap-3 px-12 py-2 text-center text-sm font-medium leading-snug">
-            {theme === 'christmas' ? <HollySprig /> : <span aria-hidden className="text-lg">{info.emoji}</span>}
+            {theme === 'christmas' ? (
+              <HollySprig />
+            ) : theme === 'verano' ? (
+              <TropicalFlower />
+            ) : (
+              <span aria-hidden className="text-lg">{info.emoji}</span>
+            )}
             <span>{info.mensaje}</span>
-            {theme === 'christmas' ? <HollySprig mirror /> : <span aria-hidden className="text-lg">{info.emoji}</span>}
+            {theme === 'christmas' ? (
+              <HollySprig mirror />
+            ) : theme === 'verano' ? (
+              <TropicalFlower mirror />
+            ) : (
+              <span aria-hidden className="text-lg">{info.emoji}</span>
+            )}
           </div>
           <button
             type="button"
@@ -204,7 +308,9 @@ export const SeasonalGlobalOverlay: React.FC = () => {
               backgroundImage:
                 theme === 'halloween'
                   ? 'repeating-linear-gradient(45deg, #f97316 0 8px, #2a1608 8px 16px)'
-                  : 'repeating-linear-gradient(45deg, #dc2626 0 8px, #fef3c7 8px 16px)',
+                  : theme === 'verano'
+                    ? 'repeating-linear-gradient(90deg, #7f1d1d 0 14px, #c2410c 14px 26px, #f59e0b 26px 38px, #fbbf24 38px 52px)'
+                    : 'repeating-linear-gradient(45deg, #dc2626 0 8px, #fef3c7 8px 16px)',
             }}
           />
         </aside>

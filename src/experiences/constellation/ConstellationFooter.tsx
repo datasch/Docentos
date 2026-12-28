@@ -47,7 +47,7 @@ export const ConstellationFooter: React.FC<ConstellationFooterProps> = ({
   }, [listeningDocked]);
 
   return (
-    <footer className="relative overflow-hidden w-full bg-transparent border-t border-slate-200 dark:border-white/[0.08] pt-8 sm:pt-12 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-8 select-none">
+    <footer className={`relative overflow-hidden w-full bg-transparent border-t border-slate-200 dark:border-white/[0.08] pt-8 sm:pt-12 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-8 select-none${seasonalTheme === 'verano' ? ' verano-footer' : ''}`}>
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6">
         
         {/* Grilla Principal del Footer de DocentOS */}
@@ -157,6 +157,26 @@ export const ConstellationFooter: React.FC<ConstellationFooterProps> = ({
         </div>
 
       </div>
+
+      {/* Horizonte ondulado en la base del footer durante Verano */}
+      {seasonalTheme === 'verano' && (
+        <div className="verano-footer-waves" aria-hidden="true">
+          <svg viewBox="0 0 1440 110" preserveAspectRatio="none">
+            <path
+              d="M0,54 C160,24 300,76 470,58 C640,40 760,10 940,36 C1110,60 1260,24 1440,46 L1440,110 L0,110 Z"
+              fill="var(--verano-wave-back)"
+            />
+            <path
+              d="M0,72 C170,46 330,92 510,74 C690,56 820,32 1000,58 C1160,80 1310,52 1440,66 L1440,110 L0,110 Z"
+              fill="var(--verano-wave-mid)"
+            />
+            <path
+              d="M0,88 C190,68 350,104 540,90 C730,76 860,58 1050,80 C1210,98 1330,78 1440,86 L1440,110 L0,110 Z"
+              fill="var(--verano-wave-front)"
+            />
+          </svg>
+        </div>
+      )}
 
       {/* Montaña de nieve navideña en la base del footer */}
       {seasonalTheme === 'christmas' && (

@@ -37,20 +37,30 @@ test('Plugin Festividades: conserva intacta la automatización nativa por calend
   const nov19 = new Date(2026, 10, 19, 12, 0, 0);
   const nov20 = new Date(2026, 10, 20, 12, 0, 0);
   const dec25 = new Date(2026, 11, 25, 12, 0, 0);
-  const jan6 = new Date(2026, 0, 6, 12, 0, 0);
-  const jan7 = new Date(2026, 0, 7, 12, 0, 0);
+  const dec31 = new Date(2026, 11, 31, 23, 59, 59);
+  const jan1 = new Date(2027, 0, 1, 0, 0, 0);
+  const feb1 = new Date(2027, 1, 1, 23, 59, 59);
+  const feb2 = new Date(2027, 1, 2, 0, 0, 0);
+  const jun15 = new Date(2027, 5, 15, 12, 0, 0);
 
   assert.equal(getAutomaticSeasonalTheme(oct15), 'halloween');
   assert.equal(getAutomaticSeasonalTheme(nov2), 'halloween');
   assert.equal(getAutomaticSeasonalTheme(nov19), 'none');
   assert.equal(getAutomaticSeasonalTheme(nov20), 'christmas');
   assert.equal(getAutomaticSeasonalTheme(dec25), 'christmas');
-  assert.equal(getAutomaticSeasonalTheme(jan6), 'christmas');
-  assert.equal(getAutomaticSeasonalTheme(jan7), 'none');
+  assert.equal(getAutomaticSeasonalTheme(dec31), 'christmas');
+  // Verano tropical (Lima/Perú): del 1 de enero al 1 de febrero
+  assert.equal(getAutomaticSeasonalTheme(jan1), 'verano');
+  assert.equal(getAutomaticSeasonalTheme(feb1), 'verano');
+  assert.equal(getAutomaticSeasonalTheme(feb2), 'none');
+  assert.equal(getAutomaticSeasonalTheme(jun15), 'none');
 
   assert.equal(getSeasonalTheme(oct15), 'halloween');
   assert.equal(getSeasonalTheme(dec25), 'christmas');
   assert.equal(getSeasonalTheme(nov19), 'none');
+  assert.equal(getSeasonalTheme(jan1), 'verano');
+  assert.equal(getSeasonalTheme(feb1), 'verano');
+  assert.equal(getSeasonalTheme(feb2), 'none');
 });
 
 test('Plugin Festividades: desactivar el plugin apaga las festividades y reactivarlo restaura la automatización', () => {

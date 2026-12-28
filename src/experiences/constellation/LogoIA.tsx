@@ -11,7 +11,7 @@ import {
   senal,
   silaba,
   toque,
-} from './logoIA';
+} from './logoIAEngine';
 
 export type { EstadoIA, EvaluatorId };
 

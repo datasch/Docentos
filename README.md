@@ -42,6 +42,8 @@
 
 ## 🛠️ Guía de instalación rápida
 
+> 💻 **¿Trabajas en Windows con VS Code?** Tienes la guía paso a paso para ejecutar la rama `docentos-estetica-verano` (tema Atardecer de verano + optimización del logo G) en [docs/GUIA_INSTALACION_LOCAL.md](docs/GUIA_INSTALACION_LOCAL.md).
+
 Requiere Docker con Compose y, para preparar el archivo local, Node.js 22.
 
 1. **Clona el repositorio e instala las herramientas locales:**

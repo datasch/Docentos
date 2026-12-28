@@ -1,0 +1,821 @@
+/* ==========================================================================
+   VERANO — Atardecer (inspirado en el atardecer de Ashita no Joe 2)
+   Activo del 1 de enero al 1 de febrero (verano en Lima / Perú).
+   Paleta: cielo carmesí, naranja quemado, ámbar dorado y siluetas de marrón profundo.
+   Sin sol ni capas que tapen el contenido: solo ambiente de fondo y partículas sutiles.
+   Se aplica cuando <html> y <body> llevan data-festividad="verano".
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Paleta y superficies (modo oscuro / atardecer profundo)
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"],
+html[data-festividad="verano"] body,
+html[data-festividad="verano"]:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber),
+html[data-festividad="verano"] body:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber) {
+  --color-canvas: #180a0d !important;
+  --color-surface: #221013 !important;
+  --color-raised: #2e1618 !important;
+  --color-elevated: #3a1c1c !important;
+  --color-card: #201013 !important;
+  --color-line: rgba(255, 165, 120, 0.16) !important;
+  --color-line-strong: rgba(255, 165, 120, 0.38) !important;
+
+  --color-ink: #fff2e3 !important;
+  --color-on-brand: #2a0b06 !important;
+  --color-ink-soft: rgba(255, 226, 201, 0.86) !important;
+  --color-ink-muted: rgba(255, 200, 165, 0.68) !important;
+  --color-ink-faint: rgba(255, 185, 145, 0.46) !important;
+
+  --color-brand-cyan: #ff9d4d !important;
+  --color-brand-blue: #ffbe6b !important;
+  --color-brand-purple: #ff6b5e !important;
+  --color-brand-magenta: #fb7185 !important;
+  --color-brand-orange: #ff8a3d !important;
+  --color-brand-yellow: #ffd166 !important;
+  --color-brand-violet: #fbbf24 !important;
+  --color-brand-violet-light: #ffe4b0 !important;
+
+  --brand-accent-rgb: 255, 157, 77 !important;
+  --brand-cyan: #ff9d4d !important;
+  --brand-blue: #ffbe6b !important;
+  --brand-purple: #ff6b5e !important;
+  --brand-accent-gradient: linear-gradient(135deg, #b91c1c 0%, #ea580c 48%, #fbbf24 100%) !important;
+
+  --lp-cyan: #ff9d4d !important;
+  --lp-accent: #ff9d4d !important;
+  --lp-accent-soft: #ffd89a !important;
+  --lp-gradient: linear-gradient(135deg, #c2410c 0%, #f97316 46%, #fbbf24 100%) !important;
+  --lp-purple: #ff6b5e !important;
+  --lp-green: #fbbf24 !important;
+  --lp-gold: #ffd166 !important;
+  --lp-glow-accent: 0 0 24px rgba(255, 157, 77, 0.32) !important;
+  --lp-glow-cyan: 0 0 28px rgba(255, 157, 77, 0.3) !important;
+  --lp-glow-gold: 0 0 22px rgba(251, 191, 36, 0.34) !important;
+  --lp-glow-green: 0 0 22px rgba(249, 115, 22, 0.28) !important;
+
+  --hielo-border-soft: rgba(255, 165, 120, 0.16) !important;
+  --hielo-border: rgba(255, 165, 120, 0.28) !important;
+  --hielo-border-strong: rgba(255, 165, 120, 0.42) !important;
+
+  --verano-leaf-opacity: 0.4;
+  --verano-wave-back: rgba(153, 27, 27, 0.34);
+  --verano-wave-mid: rgba(194, 65, 12, 0.3);
+  --verano-wave-front: rgba(251, 146, 60, 0.22);
+  --verano-btn-grad: linear-gradient(135deg, #f97316 0%, #fb923c 44%, #fbbf24 100%);
+  --verano-btn-grad-hover: linear-gradient(135deg, #fb923c 0%, #fdba74 46%, #fde68a 100%);
+  --verano-btn-text: #2a0b06;
+  --verano-btn-border: rgba(255, 214, 140, 0.65);
+  --verano-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px rgba(234, 88, 12, 0.35), 0 1px 0 rgba(251, 191, 36, 0.4);
+  --verano-btn-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 10px 28px rgba(249, 115, 22, 0.45), 0 0 0 1px rgba(253, 230, 138, 0.5);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   2. Paleta y superficies (modo claro / atardecer en papel crema)
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"][data-color-mode="light"],
+html[data-festividad="verano"].mode-light,
+html[data-festividad="verano"] body[data-color-mode="light"],
+html[data-festividad="verano"] body.mode-light,
+html[data-festividad="verano"][data-color-mode="light"]:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber),
+html[data-festividad="verano"].mode-light:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber),
+html[data-festividad="verano"] body[data-color-mode="light"]:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber),
+html[data-festividad="verano"] body.mode-light:is(.theme-violet, .theme-emerald, .theme-cyan, .theme-amber) {
+  --color-canvas: #fbe7d8 !important;
+  --color-surface: #fff6ee !important;
+  --color-raised: #f4d9c6 !important;
+  --color-elevated: #f8e2d2 !important;
+  --color-card: #fff6ee !important;
+  --color-line: #dab29c !important;
+  --color-line-strong: #c49177 !important;
+
+  --color-ink: #37120f !important;
+  --color-on-brand: #ffffff !important;
+  --color-ink-soft: #5a241c !important;
+  --color-ink-muted: #7c3f32 !important;
+  --color-ink-faint: #96604f !important;
+
+  --color-brand-cyan: #c2410c !important;
+  --color-brand-blue: #9a3412 !important;
+  --color-brand-purple: #b91c1c !important;
+  --color-brand-magenta: #be123c !important;
+  --color-brand-orange: #c2410c !important;
+  --color-brand-yellow: #b45309 !important;
+  --color-brand-violet: #9a3412 !important;
+  --color-brand-violet-light: #7c2d12 !important;
+
+  --brand-accent-rgb: 194, 65, 12 !important;
+  --brand-cyan: #c2410c !important;
+  --brand-blue: #9a3412 !important;
+  --brand-purple: #b91c1c !important;
+  --brand-accent-gradient: linear-gradient(135deg, #b91c1c 0%, #c2410c 55%, #b45309 100%) !important;
+
+  --lp-cyan: #c2410c !important;
+  --lp-accent: #c2410c !important;
+  --lp-accent-soft: #9a3412 !important;
+  --lp-gradient: linear-gradient(135deg, #b91c1c 0%, #c2410c 55%, #b45309 100%) !important;
+  --lp-purple: #b91c1c !important;
+  --lp-green: #a16207 !important;
+  --lp-gold: #a16207 !important;
+  --lp-glow-accent: 0 0 24px rgba(194, 65, 12, 0.16) !important;
+  --lp-glow-cyan: 0 0 25px rgba(194, 65, 12, 0.18) !important;
+  --lp-glow-gold: 0 0 18px rgba(180, 83, 9, 0.16) !important;
+  --lp-glow-green: 0 0 18px rgba(161, 98, 7, 0.14) !important;
+
+  --hielo-border-soft: #e2c0ab !important;
+  --hielo-border: #cf9f86 !important;
+  --hielo-border-strong: #b87e60 !important;
+
+  --verano-leaf-opacity: 0.34;
+  --verano-wave-back: rgba(194, 65, 12, 0.14);
+  --verano-wave-mid: rgba(234, 88, 12, 0.18);
+  --verano-wave-front: rgba(180, 83, 9, 0.14);
+  --verano-btn-grad: linear-gradient(135deg, #991b1b 0%, #c2410c 52%, #b45309 100%);
+  --verano-btn-grad-hover: linear-gradient(135deg, #7f1d1d 0%, #9a3412 52%, #92400e 100%);
+  --verano-btn-text: #ffffff;
+  --verano-btn-border: rgba(153, 27, 27, 0.5);
+  --verano-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 18px rgba(194, 65, 12, 0.26);
+  --verano-btn-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 22px rgba(194, 65, 12, 0.36);
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   3. Lienzo global: cielo de atardecer (carmesí y ámbar) sin sol que estorbe
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"],
+html[data-festividad="verano"] body,
+html[data-festividad="verano"] #root {
+  background-color: #180a0d !important;
+}
+
+html[data-festividad="verano"] body .academy-experience,
+html[data-festividad="verano"] body .constellation-viewer-root,
+html[data-festividad="verano"] body .camino-cosmico-fondo {
+  background-color: #1b090c !important;
+  background-image:
+    radial-gradient(1000px 500px at 84% 4%, rgba(220, 38, 38, 0.36), transparent 64%),
+    radial-gradient(820px 460px at 6% 22%, rgba(249, 115, 22, 0.24), transparent 66%),
+    radial-gradient(900px 440px at 50% 102%, rgba(251, 146, 60, 0.36), transparent 68%),
+    linear-gradient(180deg, #3b1016 0%, #2c0d12 46%, #1a090c 100%) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"],
+html[data-festividad="verano"].mode-light,
+html[data-festividad="verano"][data-color-mode="light"] body,
+html[data-festividad="verano"].mode-light body,
+html[data-festividad="verano"][data-color-mode="light"] #root,
+html[data-festividad="verano"].mode-light #root {
+  background-color: #fbe7d8 !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] body .academy-experience,
+html[data-festividad="verano"].mode-light body .academy-experience,
+html[data-festividad="verano"] body[data-color-mode="light"] .academy-experience,
+html[data-festividad="verano"] body.mode-light .academy-experience,
+html[data-festividad="verano"][data-color-mode="light"] body .constellation-viewer-root,
+html[data-festividad="verano"].mode-light body .constellation-viewer-root,
+html[data-festividad="verano"] body[data-color-mode="light"] .constellation-viewer-root,
+html[data-festividad="verano"] body.mode-light .constellation-viewer-root,
+html[data-festividad="verano"][data-color-mode="light"] body .camino-cosmico-fondo,
+html[data-festividad="verano"].mode-light body .camino-cosmico-fondo,
+html[data-festividad="verano"] body[data-color-mode="light"] .camino-cosmico-fondo,
+html[data-festividad="verano"] body.mode-light .camino-cosmico-fondo {
+  background-color: #fbe7d8 !important;
+  background-image:
+    radial-gradient(1000px 500px at 50% 108%, rgba(251, 146, 60, 0.32), transparent 68%),
+    radial-gradient(880px 500px at 96% 0%, rgba(248, 113, 113, 0.24), transparent 64%),
+    radial-gradient(780px 480px at 2% 18%, rgba(253, 186, 116, 0.28), transparent 66%),
+    linear-gradient(180deg, #fff3e7 0%, #fbe7d8 55%, #f6d7c1 100%) !important;
+}
+
+/* Superficies oscuras fijas heredadas que no usan tokens */
+html[data-festividad="verano"] .dark\:bg-\[\#07070b\],
+html[data-festividad="verano"] .bg-\[\#07070b\],
+html[data-festividad="verano"] .bg-\[\#0a0a0f\],
+html[data-festividad="verano"] .bg-\[\#050505\],
+html[data-festividad="verano"] .bg-\[\#0b0b12\],
+html[data-festividad="verano"] .bg-\[\#0b0b10\],
+html[data-festividad="verano"] .bg-\[\#0c0d14\],
+html[data-festividad="verano"] .bg-\[\#090a10\],
+html[data-festividad="verano"] .bg-\[\#07080f\],
+html[data-festividad="verano"] .bg-\[\#0e0e17\],
+html[data-festividad="verano"] .bg-\[\#0e0e18\],
+html[data-festividad="verano"] .bg-\[\#0e0f18\],
+html[data-festividad="verano"] .bg-\[\#141420\],
+html[data-festividad="verano"] .bg-\[\#141424\],
+html[data-festividad="verano"] .bg-\[\#1a1a2e\],
+html[data-festividad="verano"] .bg-\[\#121214\],
+html[data-festividad="verano"] .bg-\[\#0c0a1a\],
+html[data-festividad="verano"] .bg-\[\#0a1210\] {
+  background-color: var(--color-surface) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Landing page (portada pública y editor)
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] .lp-root {
+  --lp-bg-main: #180a0d !important;
+  --lp-bg-surface: #221013 !important;
+  --lp-bg-elevated: #2e1618 !important;
+  --lp-bg-card: rgba(34, 16, 19, 0.78) !important;
+  --lp-bg-card-hover: rgba(58, 28, 28, 0.9) !important;
+  --lp-text-strong: #fff2e3 !important;
+  --lp-text-primary: #fff2e3 !important;
+  --lp-text-secondary: rgba(255, 226, 201, 0.86) !important;
+  --lp-text-muted: rgba(255, 200, 165, 0.68) !important;
+  --lp-border: rgba(255, 165, 120, 0.18) !important;
+  --lp-accent: #ff9d4d !important;
+  --lp-accent-soft: #ffd89a !important;
+  --lp-cyan: #ff9d4d !important;
+  --lp-gradient: linear-gradient(135deg, #c2410c 0%, #f97316 46%, #fbbf24 100%) !important;
+  --lp-text-on-fill: #2a0b06 !important;
+  background-color: #1b090c !important;
+  background-image:
+    radial-gradient(1000px 500px at 84% 4%, rgba(220, 38, 38, 0.34), transparent 64%),
+    radial-gradient(820px 460px at 6% 22%, rgba(249, 115, 22, 0.22), transparent 66%),
+    radial-gradient(900px 460px at 50% 104%, rgba(251, 146, 60, 0.34), transparent 68%),
+    linear-gradient(180deg, #3a1016 0%, #2c0d12 46%, #1a090c 100%) !important;
+  color: #fff2e3 !important;
+}
+
+html[data-festividad="verano"] body:has(.lp-root) {
+  background-color: #1b090c !important;
+}
+
+html[data-festividad="verano"] .lp-root::before {
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.26) 0%, rgba(27, 9, 12, 0) 70%) !important;
+}
+
+html[data-festividad="verano"] .lp-root::after {
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.22) 0%, rgba(27, 9, 12, 0) 70%) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .lp-root,
+html[data-festividad="verano"].mode-light .lp-root,
+html[data-festividad="verano"] body[data-color-mode="light"] .lp-root,
+html[data-festividad="verano"] body.mode-light .lp-root {
+  --lp-bg-main: #fbe7d8 !important;
+  --lp-bg-surface: #fff6ee !important;
+  --lp-bg-elevated: #f4d9c6 !important;
+  --lp-bg-card: rgba(255, 246, 238, 0.86) !important;
+  --lp-bg-card-hover: #fdf0e4 !important;
+  --lp-text-strong: #37120f !important;
+  --lp-text-primary: #37120f !important;
+  --lp-text-secondary: #5a241c !important;
+  --lp-text-muted: #7c3f32 !important;
+  --lp-border: #cf9f86 !important;
+  --lp-accent: #c2410c !important;
+  --lp-accent-soft: #9a3412 !important;
+  --lp-cyan: #c2410c !important;
+  --lp-gradient: linear-gradient(135deg, #b91c1c 0%, #c2410c 55%, #b45309 100%) !important;
+  --lp-text-on-fill: #ffffff !important;
+  background-color: #fbe7d8 !important;
+  background-image:
+    radial-gradient(1000px 520px at 50% 108%, rgba(251, 146, 60, 0.3), transparent 68%),
+    radial-gradient(880px 500px at 96% 0%, rgba(248, 113, 113, 0.22), transparent 64%),
+    radial-gradient(780px 480px at 4% 20%, rgba(253, 186, 116, 0.26), transparent 66%),
+    linear-gradient(180deg, #fff3e7 0%, #fbe7d8 55%, #f6d7c1 100%) !important;
+  color: #37120f !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] body:has(.lp-root),
+html[data-festividad="verano"].mode-light body:has(.lp-root),
+html[data-festividad="verano"] body[data-color-mode="light"]:has(.lp-root) {
+  background-color: #fbe7d8 !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .lp-root::before,
+html[data-festividad="verano"].mode-light .lp-root::before {
+  background: radial-gradient(circle, rgba(248, 113, 113, 0.2) 0%, rgba(251, 231, 216, 0) 70%) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .lp-root::after,
+html[data-festividad="verano"].mode-light .lp-root::after {
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.18) 0%, rgba(251, 231, 216, 0) 70%) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Acento global: textos, bordes, anillos, fondos tintados
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] [class*="text-brand-cyan"],
+html[data-festividad="verano"] .lp-tone-cyan {
+  color: #ff9d4d !important;
+}
+
+html[data-festividad="verano"] [class*="border-brand-cyan"] {
+  border-color: rgba(255, 157, 77, 0.45) !important;
+}
+
+html[data-festividad="verano"] [class*="ring-brand-cyan"] {
+  --tw-ring-color: #ff9d4d !important;
+}
+
+html[data-festividad="verano"] [class*="bg-brand-cyan/"]:not(.theme-dot) {
+  background-color: rgba(255, 157, 77, 0.16) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] [class*="text-brand-cyan"],
+html[data-festividad="verano"].mode-light [class*="text-brand-cyan"],
+html[data-festividad="verano"] body[data-color-mode="light"] [class*="text-brand-cyan"],
+html[data-festividad="verano"] body.mode-light [class*="text-brand-cyan"],
+html[data-festividad="verano"][data-color-mode="light"] .lp-tone-cyan,
+html[data-festividad="verano"].mode-light .lp-tone-cyan {
+  color: #c2410c !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] [class*="border-brand-cyan"],
+html[data-festividad="verano"].mode-light [class*="border-brand-cyan"],
+html[data-festividad="verano"] body[data-color-mode="light"] [class*="border-brand-cyan"],
+html[data-festividad="verano"] body.mode-light [class*="border-brand-cyan"] {
+  border-color: rgba(194, 65, 12, 0.42) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] [class*="ring-brand-cyan"],
+html[data-festividad="verano"].mode-light [class*="ring-brand-cyan"],
+html[data-festividad="verano"] body[data-color-mode="light"] [class*="ring-brand-cyan"],
+html[data-festividad="verano"] body.mode-light [class*="ring-brand-cyan"] {
+  --tw-ring-color: rgba(194, 65, 12, 0.45) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] [class*="bg-brand-cyan/"]:not(.theme-dot),
+html[data-festividad="verano"].mode-light [class*="bg-brand-cyan/"]:not(.theme-dot),
+html[data-festividad="verano"] body[data-color-mode="light"] [class*="bg-brand-cyan/"]:not(.theme-dot),
+html[data-festividad="verano"] body.mode-light [class*="bg-brand-cyan/"]:not(.theme-dot) {
+  background-color: rgba(194, 65, 12, 0.12) !important;
+}
+
+/* Insignias, barras y elementos sólidos con bg-brand-cyan (fuera de botones) */
+html[data-festividad="verano"] .bg-brand-cyan:not(button):not(a):not(.theme-dot),
+html[data-festividad="verano"] .catalog-featured-glow .featured-badge.bg-brand-cyan {
+  background: linear-gradient(135deg, #f97316 0%, #fbbf24 100%) !important;
+  color: #2a0b06 !important;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.32) !important;
+}
+
+html[data-festividad="verano"] .bg-brand-cyan:not(button):not(a):not(.theme-dot) svg,
+html[data-festividad="verano"] .catalog-featured-glow .featured-badge.bg-brand-cyan svg {
+  color: #2a0b06 !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .bg-brand-cyan:not(button):not(a):not(.theme-dot),
+html[data-festividad="verano"].mode-light .bg-brand-cyan:not(button):not(a):not(.theme-dot),
+html[data-festividad="verano"] body[data-color-mode="light"] .bg-brand-cyan:not(button):not(a):not(.theme-dot),
+html[data-festividad="verano"] body.mode-light .bg-brand-cyan:not(button):not(a):not(.theme-dot) {
+  background: linear-gradient(135deg, #b91c1c 0%, #c2410c 55%, #b45309 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.24) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .bg-brand-cyan:not(button):not(a):not(.theme-dot) svg,
+html[data-festividad="verano"].mode-light .bg-brand-cyan:not(button):not(a):not(.theme-dot) svg {
+  color: #ffffff !important;
+}
+
+/* Estrellas de testimonios en dorado de atardecer */
+html[data-festividad="verano"] svg[class*="fill-[var(--color-brand-cyan)]"] {
+  color: #ffd166 !important;
+  fill: #ffd166 !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] svg[class*="fill-[var(--color-brand-cyan)]"],
+html[data-festividad="verano"].mode-light svg[class*="fill-[var(--color-brand-cyan)]"],
+html[data-festividad="verano"] body[data-color-mode="light"] svg[class*="fill-[var(--color-brand-cyan)]"],
+html[data-festividad="verano"] body.mode-light svg[class*="fill-[var(--color-brand-cyan)]"] {
+  color: #b45309 !important;
+  fill: #b45309 !important;
+}
+
+/* Selección de texto */
+html[data-festividad="verano"] ::selection {
+  background: rgba(251, 146, 60, 0.38);
+  color: #fff2e3;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] ::selection,
+html[data-festividad="verano"].mode-light ::selection {
+  background: rgba(194, 65, 12, 0.22);
+  color: #37120f;
+}
+
+/* --------------------------------------------------------------------------
+   6. Botones principales: gradiente de atardecer
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] :is(
+  .academy-button,
+  .btn-brand-primary,
+  .lp-btn-primary,
+  button.bg-brand-cyan,
+  a.bg-brand-cyan,
+  button[class*="bg-[var(--color-brand-cyan)]"],
+  button[class*="bg-[#8052ff]"],
+  a[class*="bg-[#8052ff]"]
+) {
+  background-color: transparent !important;
+  background-image: var(--verano-btn-grad) !important;
+  color: var(--verano-btn-text) !important;
+  border: 1px solid var(--verano-btn-border) !important;
+  box-shadow: var(--verano-btn-shadow) !important;
+  text-shadow: none !important;
+  transition: filter 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out !important;
+}
+
+html[data-festividad="verano"] :is(
+  .academy-button,
+  .btn-brand-primary,
+  .lp-btn-primary,
+  button.bg-brand-cyan,
+  a.bg-brand-cyan,
+  button[class*="bg-[var(--color-brand-cyan)]"],
+  button[class*="bg-[#8052ff]"],
+  a[class*="bg-[#8052ff]"]
+) :is(span, svg) {
+  color: var(--verano-btn-text) !important;
+}
+
+html[data-festividad="verano"] :is(
+  .academy-button,
+  .btn-brand-primary,
+  .lp-btn-primary,
+  button.bg-brand-cyan,
+  a.bg-brand-cyan,
+  button[class*="bg-[var(--color-brand-cyan)]"],
+  button[class*="bg-[#8052ff]"],
+  a[class*="bg-[#8052ff]"]
+):hover {
+  background-image: var(--verano-btn-grad-hover) !important;
+  filter: brightness(1.04) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: var(--verano-btn-hover-shadow) !important;
+}
+
+html[data-festividad="verano"] :is(.academy-button, .btn-brand-primary, .lp-btn-primary):disabled {
+  filter: saturate(0.7) brightness(0.92) !important;
+  opacity: 0.7;
+}
+
+html[data-festividad="verano"] .academy-experience .academy-button:focus-visible,
+html[data-festividad="verano"] .academy-experience .academy-text-button:focus-visible {
+  outline-color: #ffb84d;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .academy-experience .academy-button:focus-visible,
+html[data-festividad="verano"].mode-light .academy-experience .academy-button:focus-visible,
+html[data-festividad="verano"][data-color-mode="light"] .academy-experience .academy-text-button:focus-visible,
+html[data-festividad="verano"].mode-light .academy-experience .academy-text-button:focus-visible {
+  outline-color: #c2410c;
+}
+
+/* --------------------------------------------------------------------------
+   7. Navegación y barra superior
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] .constellation-navbar,
+html[data-festividad="verano"] .lp-header {
+  border-bottom-color: rgba(255, 157, 77, 0.28) !important;
+  box-shadow: 0 6px 24px rgba(20, 5, 6, 0.34) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .constellation-navbar,
+html[data-festividad="verano"].mode-light .constellation-navbar,
+html[data-festividad="verano"][data-color-mode="light"] .lp-header,
+html[data-festividad="verano"].mode-light .lp-header {
+  border-bottom-color: rgba(194, 65, 12, 0.24) !important;
+  box-shadow: 0 4px 16px rgba(55, 18, 15, 0.08) !important;
+}
+
+html[data-festividad="verano"] .academy-ui .academy-navigation > button[aria-current='page'] {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(251, 191, 36, 0.14)) !important;
+  color: var(--color-ink) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 157, 77, 0.34);
+}
+
+html[data-festividad="verano"] .academy-ui .academy-navigation > button[aria-current='page'] svg {
+  color: #ffb84d !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .academy-ui .academy-navigation > button[aria-current='page'],
+html[data-festividad="verano"].mode-light .academy-ui .academy-navigation > button[aria-current='page'],
+html[data-festividad="verano"] body[data-color-mode="light"] .academy-ui .academy-navigation > button[aria-current='page'],
+html[data-festividad="verano"] body.mode-light .academy-ui .academy-navigation > button[aria-current='page'] {
+  background: linear-gradient(135deg, rgba(194, 65, 12, 0.14), rgba(180, 83, 9, 0.1)) !important;
+  box-shadow: inset 0 0 0 1px rgba(194, 65, 12, 0.26);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .academy-ui .academy-navigation > button[aria-current='page'] svg,
+html[data-festividad="verano"].mode-light .academy-ui .academy-navigation > button[aria-current='page'] svg,
+html[data-festividad="verano"] body[data-color-mode="light"] .academy-ui .academy-navigation > button[aria-current='page'] svg,
+html[data-festividad="verano"] body.mode-light .academy-ui .academy-navigation > button[aria-current='page'] svg {
+  color: #b45309 !important;
+}
+
+/* Línea de horizonte al atardecer en la base de la barra superior */
+.verano-navbar-sunline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, #7f1d1d 0%, #dc2626 22%, #f97316 48%, #fbbf24 72%, #ea580c 88%, #7f1d1d 100%);
+  background-size: 200% 100%;
+  animation: verano-sunline 16s linear infinite;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
+  opacity: 0.9;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-navbar-sunline,
+html[data-festividad="verano"].mode-light .verano-navbar-sunline {
+  background: linear-gradient(90deg, #991b1b 0%, #c2410c 26%, #d97706 52%, #f59e0b 72%, #b45309 88%, #991b1b 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 1px 0 rgba(194, 65, 12, 0.18);
+  opacity: 0.95;
+}
+
+/* --------------------------------------------------------------------------
+   8. Tarjetas, foco y detalles de atardecer
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] .academy-experience .academy-course-card:hover,
+html[data-festividad="verano"] .academy-experience .academy-testimonial-card:hover {
+  border-color: rgba(255, 157, 77, 0.55) !important;
+  box-shadow: 0 14px 34px rgba(234, 88, 12, 0.2), 0 2px 10px rgba(251, 191, 36, 0.12);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .academy-experience .academy-course-card:hover,
+html[data-festividad="verano"].mode-light .academy-experience .academy-course-card:hover,
+html[data-festividad="verano"] body[data-color-mode="light"] .academy-experience .academy-course-card:hover,
+html[data-festividad="verano"] body.mode-light .academy-experience .academy-course-card:hover,
+html[data-festividad="verano"][data-color-mode="light"] .academy-experience .academy-testimonial-card:hover,
+html[data-festividad="verano"].mode-light .academy-experience .academy-testimonial-card:hover,
+html[data-festividad="verano"] body[data-color-mode="light"] .academy-experience .academy-testimonial-card:hover,
+html[data-festividad="verano"] body.mode-light .academy-experience .academy-testimonial-card:hover {
+  border-color: rgba(194, 65, 12, 0.55) !important;
+  box-shadow: 0 12px 28px rgba(194, 65, 12, 0.14), 0 2px 8px rgba(180, 83, 9, 0.08);
+}
+
+html[data-festividad="verano"] .catalog-featured-glow {
+  border-color: rgba(255, 157, 77, 0.42) !important;
+}
+
+html[data-festividad="verano"] .catalog-featured-glow:hover {
+  border-color: rgba(251, 191, 36, 0.68) !important;
+}
+
+/* El modal de misión también vive el atardecer */
+html[data-festividad="verano"] .constellation-mission-modal {
+  border-color: rgba(255, 157, 77, 0.35) !important;
+}
+
+/* Panel de activación de verano en la administración */
+.admin-verano-panel {
+  position: relative;
+  z-index: 31;
+  overflow: hidden;
+  border: 1px solid rgba(var(--brand-accent-rgb), 0.3);
+  background:
+    radial-gradient(460px 150px at 100% 0%, rgba(251, 146, 60, 0.2), transparent 72%),
+    linear-gradient(135deg, rgba(var(--brand-accent-rgb), 0.1), transparent 62%),
+    var(--color-surface);
+  box-shadow: 0 10px 30px rgba(20, 5, 6, 0.12);
+}
+
+html[data-festividad="verano"] .admin-verano-panel {
+  box-shadow: 0 12px 32px rgba(14, 4, 5, 0.4), 0 0 0 1px rgba(251, 146, 60, 0.14);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .admin-verano-panel,
+html[data-festividad="verano"].mode-light .admin-verano-panel {
+  box-shadow: 0 10px 26px rgba(194, 65, 12, 0.12), 0 0 0 1px rgba(180, 83, 9, 0.08);
+}
+
+/* Botón «Estilo verano» del panel de administración */
+.admin-verano-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(253, 186, 116, 0.5);
+  background: linear-gradient(135deg, #9f1239 0%, #c2410c 48%, #b45309 100%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(194, 65, 12, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.admin-verano-toggle:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px rgba(194, 65, 12, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.admin-verano-toggle:active {
+  transform: translateY(0);
+}
+
+.admin-verano-toggle:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.admin-verano-toggle[aria-pressed='true'] {
+  border-color: rgba(253, 224, 71, 0.75);
+  background: linear-gradient(135deg, #7f1d1d 0%, #c2410c 44%, #d97706 100%);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.42), 0 10px 24px rgba(194, 65, 12, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .admin-verano-toggle,
+html[data-festividad="verano"].mode-light .admin-verano-toggle {
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   9. Banner superior conmemorativo
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] .seasonal-banner {
+  background: linear-gradient(90deg, #3a0d12 0%, #6b1a17 34%, #9a2c16 68%, #3a0d12 100%) !important;
+  color: #ffe7c2 !important;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .seasonal-banner,
+html[data-festividad="verano"].mode-light .seasonal-banner,
+html[data-festividad="verano"] body[data-color-mode="light"] .seasonal-banner,
+html[data-festividad="verano"] body.mode-light .seasonal-banner {
+  background: linear-gradient(90deg, #fde3cf 0%, #fbd0b0 48%, #f9c58d 100%) !important;
+  color: #37120f !important;
+  border-bottom: 1px solid #dab29c;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .seasonal-banner__stripe,
+html[data-festividad="verano"].mode-light .seasonal-banner__stripe,
+html[data-festividad="verano"] body[data-color-mode="light"] .seasonal-banner__stripe,
+html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
+  height: 3px;
+  opacity: 0.85;
+}
+
+/* --------------------------------------------------------------------------
+   10. Ambiente global: solo partículas sutiles (sin sol ni capas que tapen)
+   -------------------------------------------------------------------------- */
+.verano-ambient-container {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.verano-leaf {
+  position: absolute;
+  top: -14vh;
+  width: var(--verano-leaf-size, 26px);
+  height: var(--verano-leaf-size, 26px);
+  color: var(--verano-leaf-color, #fb923c);
+  opacity: 0;
+  animation: verano-leaf-fall var(--verano-leaf-duration, 16s) linear infinite;
+  animation-delay: var(--verano-leaf-delay, 0s);
+  will-change: transform;
+  filter: drop-shadow(0 4px 8px rgba(42, 10, 6, 0.35));
+}
+
+.verano-leaf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.verano-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 214, 140, 0.9) 0%, rgba(251, 146, 60, 0.45) 45%, transparent 72%);
+  opacity: 0.42;
+  animation: verano-mote-float var(--verano-mote-duration, 6s) ease-in-out infinite;
+  animation-delay: var(--verano-mote-delay, 0s);
+  will-change: transform;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-mote,
+html[data-festividad="verano"].mode-light .verano-mote {
+  background: radial-gradient(circle, rgba(194, 65, 12, 0.65) 0%, rgba(234, 88, 12, 0.28) 45%, transparent 72%);
+  opacity: 0.36;
+}
+
+/* --------------------------------------------------------------------------
+   11. Horizonte ondulado del pie de página
+   -------------------------------------------------------------------------- */
+html[data-festividad="verano"] footer.verano-footer {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  background-image: linear-gradient(180deg, rgba(24, 10, 13, 0) 0%, rgba(249, 115, 22, 0.09) 100%) !important;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] footer.verano-footer,
+html[data-festividad="verano"].mode-light footer.verano-footer {
+  background-image: linear-gradient(180deg, rgba(251, 231, 216, 0) 0%, rgba(234, 88, 12, 0.1) 100%) !important;
+}
+
+@media (min-width: 640px) {
+  html[data-festividad="verano"] footer.verano-footer {
+    padding-bottom: 6.5rem !important;
+  }
+}
+
+.verano-footer-waves {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 110px;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.verano-footer-waves svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.verano-footer-waves path {
+  animation: verano-wave-drift 11s ease-in-out infinite;
+}
+
+.verano-footer-waves path:nth-child(2) {
+  animation-duration: 8.5s;
+  animation-direction: reverse;
+}
+
+.verano-footer-waves path:nth-child(3) {
+  animation-duration: 13s;
+}
+
+/* --------------------------------------------------------------------------
+   12. Animaciones
+   -------------------------------------------------------------------------- */
+@keyframes verano-leaf-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--verano-leaf-opacity, 0.4);
+  }
+  50% {
+    transform: translate3d(46px, 58vh, 0) rotate(150deg);
+    opacity: var(--verano-leaf-opacity, 0.4);
+  }
+  92% {
+    opacity: var(--verano-leaf-opacity, 0.4);
+  }
+  100% {
+    transform: translate3d(-34px, 126vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes verano-mote-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(12px, -24px, 0) scale(1.3);
+    opacity: 0.8;
+  }
+}
+
+@keyframes verano-sunline {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes verano-wave-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-20px); }
+}
+
+/* --------------------------------------------------------------------------
+   13. Movimiento reducido y pantallas pequeñas
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .verano-footer-waves {
+    height: 76px;
+  }
+  .verano-navbar-sunline {
+    height: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verano-navbar-sunline,
+  .verano-footer-waves path,
+  .verano-leaf,
+  .verano-mote {
+    animation: none !important;
+  }
+}

@@ -235,6 +235,11 @@ export const ConstellationNavbar: React.FC<ConstellationNavbarProps> = ({
                 {'🎅'}
               </span>
             )}
+            {seasonalTheme === 'verano' && (
+              <span className="absolute -top-2.5 -right-2 text-xs filter drop-shadow-[0_0_6px_rgba(249,115,22,0.85)] animate-pulse" title={t('felizVerano', '¡Feliz Verano!')}>
+                {'🌇'}
+              </span>
+            )}
           </div>
 
           {/* Wordmark tipográfico estable sin reflow en scroll */}
@@ -462,6 +467,11 @@ export const ConstellationNavbar: React.FC<ConstellationNavbarProps> = ({
       {/* Borde nevado decorativo en la barra superior durante Navidad */}
       {seasonalTheme === 'christmas' && (
         <div className="christmas-navbar-snow" aria-hidden="true" />
+      )}
+
+      {/* Línea de horizonte al atardecer en la barra superior durante Verano */}
+      {seasonalTheme === 'verano' && (
+        <div className="verano-navbar-sunline" aria-hidden="true" />
       )}
 
     </header>

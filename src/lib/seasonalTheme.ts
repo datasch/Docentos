@@ -1,9 +1,10 @@
 /**
- * Gestor de Festividades Estacionales para DocentOS (Halloween & Navidad)
+ * Gestor de Festividades Estacionales para DocentOS (Halloween, Navidad y Verano tropical)
  *
  * Detecta automáticamente si el mes actual corresponde a:
+ * - Del 1 de Enero al 1 de Febrero: 🌴 Verano tropical (Lima/Perú)
  * - Octubre (mes 9 en JS) y 1-2 de Noviembre: 🎃 Halloween
- * - Del 20 de Noviembre al 6 de Enero: 🎄 Navidad
+ * - Del 20 de Noviembre al 31 de Diciembre: 🎄 Navidad
  *
  * Se complementa con el plugin `seasonal-festivities` (activar/desactivar globalmente,
  * forzar una festividad o ajustar elementos visuales si la automatización falla).
@@ -12,8 +13,8 @@
 import { useState, useEffect } from 'react';
 import i18n from '../i18n';
 
-export type SeasonalTheme = 'halloween' | 'christmas' | 'none';
-export type SeasonalOverride = 'auto' | 'halloween' | 'christmas' | 'none';
+export type SeasonalTheme = 'halloween' | 'christmas' | 'verano' | 'none';
+export type SeasonalOverride = 'auto' | 'halloween' | 'christmas' | 'verano' | 'none';
 export type SeasonalMode = SeasonalOverride;
 
 export interface SeasonalPluginState {
@@ -39,7 +40,13 @@ export const DEFAULT_SEASONAL_PLUGIN_STATE: SeasonalPluginState = {
 let memoryPluginState: SeasonalPluginState | null = null;
 
 function normalizeMode(value: unknown): SeasonalMode {
-  if (value === 'halloween' || value === 'christmas' || value === 'none' || value === 'auto') {
+  if (
+    value === 'halloween' ||
+    value === 'christmas' ||
+    value === 'verano' ||
+    value === 'none' ||
+    value === 'auto'
+  ) {
     return value;
   }
   return 'auto';
@@ -111,21 +118,27 @@ export function syncSeasonalPluginState(
 
 /**
  * Determina la festividad automáticamente por fecha real de calendario.
+ * - Del 1 de Enero al 1 de Febrero: 🌴 Verano tropical (verano austral en Lima/Perú)
  * - Octubre (y 1-2 de Noviembre): 🎃 Halloween
- * - Del 20 de Noviembre al 6 de Enero (Reyes Magos): 🎄 Navidad
+ * - Del 20 de Noviembre al 31 de Diciembre: 🎄 Navidad
  * - Resto del año: 'none' (estándar)
  */
 export function getAutomaticSeasonalTheme(now: Date = new Date()): SeasonalTheme {
   const month = now.getMonth(); // 0 = Enero, 9 = Octubre, 11 = Diciembre
   const day = now.getDate();
 
-  // 1. Halloween: Todo el mes de Octubre (y primeros 2 días de Noviembre)
+  // 1. Verano tropical: Del 1 de Enero al 1 de Febrero (tiene prioridad sobre Navidad)
+  if (month === 0 || (month === 1 && day <= 1)) {
+    return 'verano';
+  }
+
+  // 2. Halloween: Todo el mes de Octubre (y primeros 2 días de Noviembre)
   if (month === 9 || (month === 10 && day <= 2)) {
     return 'halloween';
   }
 
-  // 2. Navidad: Del 20 de Noviembre al 6 de Enero (Reyes Magos)
-  if (month === 11 || (month === 10 && day >= 20) || (month === 0 && day <= 6)) {
+  // 3. Navidad: Del 20 de Noviembre al 31 de Diciembre
+  if (month === 11 || (month === 10 && day >= 20)) {
     return 'christmas';
   }
 
@@ -144,15 +157,21 @@ export function getSeasonalTheme(now: Date = new Date()): SeasonalTheme {
     return 'none';
   }
 
-  if (pluginState.mode !== 'auto') {
-    return pluginState.mode;
-  }
-
   if (typeof window !== 'undefined') {
     const override = getSeasonalOverride();
+    // La vista previa local de Verano (botón «Estilo verano» del panel admin)
+    // se muestra aunque el plugin esté forzando otra festividad.
+    if (override === 'verano') {
+      return 'verano';
+    }
+    if (pluginState.mode !== 'auto') {
+      return pluginState.mode;
+    }
     if (override !== 'auto') {
       return override;
     }
+  } else if (pluginState.mode !== 'auto') {
+    return pluginState.mode;
   }
 
   return getAutomaticSeasonalTheme(now);
@@ -174,7 +193,11 @@ export function getSeasonalDisplayOptions(): SeasonalPluginState & { theme: Seas
 export function getSeasonalOverride(): SeasonalOverride {
   if (typeof window === 'undefined') return 'auto';
   try {
-    return (localStorage.getItem(SEASONAL_STORAGE_KEY) as SeasonalOverride) || 'auto';
+    const stored = localStorage.getItem(SEASONAL_STORAGE_KEY);
+    if (stored === 'halloween' || stored === 'christmas' || stored === 'verano' || stored === 'none') {
+      return stored;
+    }
+    return 'auto';
   } catch {
     return 'auto';
   }
@@ -241,6 +264,9 @@ export function applySeasonalTheme(): SeasonalTheme {
   } else if (theme === 'christmas') {
     root.setAttribute('data-festividad', 'navidad');
     document.body?.setAttribute('data-festividad', 'navidad');
+  } else if (theme === 'verano') {
+    root.setAttribute('data-festividad', 'verano');
+    document.body?.setAttribute('data-festividad', 'verano');
   } else {
     root.removeAttribute('data-festividad');
     document.body?.removeAttribute('data-festividad');
@@ -274,6 +300,14 @@ export const SEASONAL_INFO: Record<SeasonalTheme, SeasonalInfo> = {
     get badge() { return i18n.t('season_christmas_badge', '🎄 Especial de Navidad'); },
     get mensaje() { return i18n.t('season_christmas_mensaje', '¡Felices Fiestas! Tu aprendizaje y dedicación son el mejor regalo.'); },
     colorAcento: '#ef4444',
+  },
+  verano: {
+    id: 'verano',
+    get nombre() { return i18n.t('season_verano_nombre', 'Atardecer de Verano'); },
+    emoji: '🌇',
+    get badge() { return i18n.t('season_verano_badge', '🌇 Especial de Verano'); },
+    get mensaje() { return i18n.t('season_verano_mensaje', '¡Atardecer de verano! Disfruta del cielo carmesí y avanza en tus misiones con toda la energía.'); },
+    colorAcento: '#f97316',
   },
   none: {
     id: 'none',
