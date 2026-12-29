@@ -5,7 +5,8 @@
   "version": "2.1.10",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch server.ts",
+    "predev": "node scripts/ensure-local-db.mjs",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --sourcemap --outfile=dist/server.js && esbuild prisma/seed.ts --bundle --platform=node --format=esm --packages=external --sourcemap --outfile=dist/seed.js",
     "start": "NODE_ENV=production node dist/server.js",
     "prisma:generate": "prisma generate",
