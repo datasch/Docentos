@@ -253,38 +253,6 @@ export const SeasonalGlobalOverlay: React.FC = () => {
               <PalmFrondShadow />
             </span>
           </div>
-
-          {/* Bancos de arena fijos, como la nieve navideña: solo borde inferior, sin tapar contenido */}
-          <div className="verano-sandbanks" aria-hidden="true">
-            <svg viewBox="0 0 1440 110" preserveAspectRatio="none">
-              <defs>
-                <path
-                  id="veranoSandBankBack"
-                  d="M0,110 L0,48 C100,36 210,58 360,70 C540,84 700,78 860,80 C1030,82 1190,74 1320,58 C1380,51 1420,44 1440,40 L1440,110 Z"
-                />
-                <path
-                  id="veranoSandBankMid"
-                  d="M0,110 L0,76 C130,68 260,82 430,90 C610,98 760,94 930,94 C1100,94 1250,86 1370,74 C1400,71 1424,68 1440,66 L1440,110 Z"
-                />
-                <path
-                  id="veranoSandBankFront"
-                  d="M0,110 L0,96 C180,90 340,100 540,102 C740,104 900,102 1080,100 C1250,98 1360,94 1440,92 L1440,110 Z"
-                />
-                <pattern id="veranoSandBankGrain" width="18" height="14" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="3" r="0.8" fill="var(--verano-sand-grain)" />
-                  <circle cx="11" cy="9" r="0.65" fill="var(--verano-sand-grain)" />
-                  <circle cx="15" cy="2" r="0.55" fill="var(--verano-sand-grain)" />
-                </pattern>
-              </defs>
-              <use href="#veranoSandBankBack" fill="var(--verano-sand-back)" />
-              <use href="#veranoSandBankMid" fill="var(--verano-sand-mid)" />
-              <use href="#veranoSandBankFront" fill="var(--verano-sand-front)" />
-              <use href="#veranoSandBankBack" fill="url(#veranoSandBankGrain)" opacity="0.5" />
-              <use href="#veranoSandBankMid" fill="url(#veranoSandBankGrain)" opacity="0.5" />
-              <use href="#veranoSandBankFront" fill="url(#veranoSandBankGrain)" opacity="0.55" />
-              <use href="#veranoSandBankFront" fill="none" stroke="var(--verano-sand-light)" strokeOpacity="0.38" strokeWidth="1" />
-            </svg>
-          </div>
         </>
       )}
 
