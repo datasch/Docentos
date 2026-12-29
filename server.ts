@@ -252,7 +252,7 @@ const SEASONAL_FESTIVITIES_DEFAULTS = {
   showFestiveHats: true,
 } as const;
 
-const SEASONAL_MODE_VALUES = new Set(['auto', 'halloween', 'christmas', 'none']);
+const SEASONAL_MODE_VALUES = new Set(['auto', 'halloween', 'christmas', 'verano', 'none']);
 
 function parsePlugin(plugin: any, isAdmin = false) {
   let config: Record<string, unknown> = {};

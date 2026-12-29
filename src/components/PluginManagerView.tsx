@@ -1468,7 +1468,7 @@ export const PluginManagerView: React.FC<{ modern?: boolean }> = ({ modern = fal
                               </strong>
                             </p>
                             <p className="text-[11px] text-ink-muted">
-                              {t('rangoFechasFestividades', 'Halloween: 1 Oct – 2 Nov · Navidad: 20 Nov – 6 Ene')}
+                              {t('rangoFechasFestividades', 'Verano: 1 Ene – 1 Feb · Halloween: 1 Oct – 2 Nov · Navidad: 20 Nov – 31 Dic')}
                             </p>
                           </div>
 
@@ -1507,6 +1507,12 @@ export const PluginManagerView: React.FC<{ modern?: boolean }> = ({ modern = fal
                                 title: t('festividadModoHalloweenTitulo', 'Forzar Halloween'),
                                 desc: t('festividadModoHalloweenDesc', 'Activa murciélagos, sombrero y paleta nocturna.'),
                                 emoji: '🎃',
+                              },
+                              {
+                                value: 'verano' as SeasonalMode,
+                                title: t('festividadModoVeranoTitulo', 'Forzar Verano'),
+                                desc: t('festividadModoVeranoDesc', 'Activa palmeras, sol cálido y acentos pastel.'),
+                                emoji: '🌴',
                               },
                               {
                                 value: 'none' as SeasonalMode,

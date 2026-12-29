@@ -1,0 +1,40 @@
+INFORME DIARIO — 29/12/2026
+Proyecto: DocentOS (D:\Docentos-main\Docentos-main)
+Rama: docentos-estetica-verano
+
+TRABAJO REALIZADO
+1. Modo Verano en el plugin de festividades (Sistema)
+   - Eliminado el botón "Ambientación de verano" del panel de administración
+     (AdminVeranoPanel) y sus estilos asociados.
+   - Agregada la opción "Verano" al plugin "Festividades y Ambientación Estacional",
+     tanto en el selector moderno (PluginConfigSheet) como en la vista clásica.
+   - El modo se guarda en el servidor (server.ts acepta el valor "verano") y se
+     aplica globalmente a todos los usuarios, igual que Halloween y Navidad.
+   - La opción del selector se llama simplemente "Forzar Verano".
+   - Los overrides locales antiguos de "verano" en localStorage ya no fuerzan el tema.
+
+2. Estilo Verano: atardecer cálido + acentos pastel
+   - Restaurada la base naranja/carmesí/ámbar del estilo anterior y complementada
+     con acentos aqua, celeste, rosa pastel y lavanda del estilo Miami.
+   - Actualizados fondo global y landing, sol con halo aqua, línea de horizonte
+     de la barra superior, motas, pétalos, flores, globos de agua, banner y
+     variables de color en modo oscuro y claro.
+   - El modo Verano se muestra sin el mensaje/franja superior: solo el estilo.
+
+3. Textos e i18n
+   - Actualizados los 5 idiomas (es, en, pt, fr, it): nombre del tema, mensaje,
+     descripción del plugin y opciones de modo.
+   - Descripciones del catálogo de plugins actualizadas.
+
+GIT / GITHUB
+- Cambios subidos a origin/docentos-estetica-verano.
+- La rama main no fue modificada.
+- No se incluyó el archivo docs/informe-diario-2026-12-28.txt (ajeno a esta tarea).
+
+VERIFICACIÓN
+- npm run lint / tsc --noEmit: OK.
+- npm run i18n:parity: OK (5/5).
+- Pruebas de festividades: OK (6/6, incluye forzar Verano y banner oculto).
+- npm run build: OK.
+- npm run dev activo: HTTP 200 en http://localhost:3000/ y /api/public/brand
+  devolviendo mode "verano".

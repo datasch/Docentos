@@ -1,7 +1,7 @@
 /**
  * Capa Global de Ambientación Festiva de DocentOS (Halloween, Navidad y Verano)
  * Transforma DocentOS en su totalidad durante fechas festivas:
- * - Efectos de partículas (Nieve cósmica para Navidad / Murciélagos y brumas astrales para Halloween / Pétalos y motas doradas para el atardecer de Verano)
+ * - Efectos de partículas (Nieve cósmica para Navidad / Murciélagos y brumas astrales para Halloween / Pétalos y motas cálidas con acentos pastel para Verano)
  * - Tira conmemorativa de temporada
  */
 
@@ -24,10 +24,10 @@ const TropicalFlower: React.FC<{ mirror?: boolean }> = ({ mirror = false }) => (
   >
     <g transform="translate(20 20)">
       {[0, 72, 144, 216, 288].map((angle) => (
-        <ellipse key={angle} cx="0" cy="-11" rx="5.2" ry="9" fill={angle % 144 === 0 ? '#fbbf24' : '#f97316'} transform={`rotate(${angle})`} />
+        <ellipse key={angle} cx="0" cy="-11" rx="5.2" ry="9" fill={angle % 144 === 0 ? '#f9a8d4' : '#fb923c'} transform={`rotate(${angle})`} />
       ))}
-      <circle cx="0" cy="0" r="4.4" fill="#ea580c" />
-      <circle cx="0" cy="0" r="1.9" fill="#7c2d12" />
+      <circle cx="0" cy="0" r="4.4" fill="#fbbf24" />
+      <circle cx="0" cy="0" r="1.9" fill="#b45309" />
     </g>
   </svg>
 );
@@ -81,9 +81,9 @@ const PalmFrondShadow: React.FC = () => (
 );
 
 const WATER_BALLOON_PALETTES = [
-  { light: '#cffafe', mid: '#38bdf8', deep: '#0369a1' },
-  { light: '#ccfbf1', mid: '#2dd4bf', deep: '#0f766e' },
-  { light: '#ffe4e6', mid: '#fb7185', deep: '#9f1239' },
+  { light: '#ccfbf1', mid: '#5eead4', deep: '#0f766e' },
+  { light: '#e0f2fe', mid: '#7dd3fc', deep: '#0369a1' },
+  { light: '#ffedd5', mid: '#fdba74', deep: '#c2410c' },
 ];
 
 /** Globo de agua translúcido y pequeño para la capa ambiental de verano. */
@@ -154,8 +154,8 @@ export const SeasonalGlobalOverlay: React.FC = () => {
   const moteCount = narrowScreen ? 4 : 7;
   const balloonCount = narrowScreen ? 2 : 5;
   const confettiCount = narrowScreen ? 4 : 8;
-  const LEAF_COLORS = ['#f59e0b', '#fb923c', '#dc2626', '#fbbf24', '#ea580c'];
-  const CONFETTI_COLORS = ['#fbbf24', '#fb7185', '#38bdf8', '#f97316', '#2dd4bf'];
+  const LEAF_COLORS = ['#fb923c', '#fbbf24', '#5eead4', '#f9a8d4', '#fdba74'];
+  const CONFETTI_COLORS = ['#fbbf24', '#5eead4', '#f9a8d4', '#fdba74', '#7dd3fc'];
 
   return (
     <>
@@ -239,7 +239,7 @@ export const SeasonalGlobalOverlay: React.FC = () => {
         </>
       )}
 
-      {/* Escenografía de verano: atardecer limeño, sombras de palmeras y arena fija al pie */}
+      {/* Escenografía de verano: atardecer cálido con brisa pastel y sombras de palmeras */}
       {theme === 'verano' && (
         <>
           <div className="verano-scenery" aria-hidden="true">
@@ -445,7 +445,7 @@ export const SeasonalGlobalOverlay: React.FC = () => {
                 theme === 'halloween'
                   ? 'repeating-linear-gradient(45deg, #f97316 0 8px, #2a1608 8px 16px)'
                   : theme === 'verano'
-                    ? 'repeating-linear-gradient(90deg, #7f1d1d 0 14px, #c2410c 14px 26px, #f59e0b 26px 38px, #fbbf24 38px 52px)'
+                    ? 'repeating-linear-gradient(90deg, #3a0d12 0 14px, #ea580c 14px 26px, #fbbf24 26px 38px, #5eead4 38px 52px)'
                     : 'repeating-linear-gradient(45deg, #dc2626 0 8px, #fef3c7 8px 16px)',
             }}
           />

@@ -37,7 +37,6 @@ import { ListeningAdminPanel } from './ListeningAdminPanel';
 import { pluginManager } from '../plugins/PluginManager';
 import { DEFAULT_LOGO_URL } from '../lib/logoConfig';
 import { FestiveHatOverlay } from './FestiveHatOverlay';
-import { AdminVeranoPanel } from './AdminVeranoPanel';
 import { MODERN_ADMIN_MODULES, type ModernAdminModuleId } from '../lib/adminNavigation';
 import { ADMIN_LISTENING_EVENT, ADMIN_TAB_STORAGE_KEY } from '../lib/useNotifications';
 import i18next from 'i18next'
@@ -1990,9 +1989,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, cou
           </div>
         </div>
       )}
-
-      {/* Botón de vista previa del tema Atardecer de verano (al final del área de administración) */}
-      <AdminVeranoPanel />
     </div>
   );
 };

@@ -122,18 +122,18 @@ export const FestiveHatOverlay: React.FC<FestiveHatOverlayProps> = ({
         >
           <defs>
             <linearGradient id="docentosVeranoPetal" x1="26" y1="6" x2="74" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fef08a" />
-              <stop offset="36%" stopColor="#fb923c" />
-              <stop offset="100%" stopColor="#e11d48" />
+              <stop offset="0%" stopColor="#fde68a" />
+              <stop offset="40%" stopColor="#fb923c" />
+              <stop offset="100%" stopColor="#f472b6" />
             </linearGradient>
             <radialGradient id="docentosVeranoCenter" cx="40%" cy="38%" r="70%">
               <stop offset="0%" stopColor="#fef9c3" />
               <stop offset="60%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#d97706" />
             </radialGradient>
             <linearGradient id="docentosVeranoLeaf" x1="12" y1="62" x2="50" y2="94" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#d97706" />
-              <stop offset="100%" stopColor="#7c2d12" />
+              <stop offset="0%" stopColor="#5eead4" />
+              <stop offset="100%" stopColor="#0f766e" />
             </linearGradient>
           </defs>
 
@@ -158,7 +158,7 @@ export const FestiveHatOverlay: React.FC<FestiveHatOverlayProps> = ({
               />
             ))}
             <circle r="9" fill="url(#docentosVeranoCenter)" />
-            <circle r="3" fill="#7c2d12" />
+            <circle r="3" fill="#0f766e" />
           </g>
 
           {/* Destello de sol tropical */}

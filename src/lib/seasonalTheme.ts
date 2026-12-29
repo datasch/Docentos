@@ -1,8 +1,8 @@
 /**
- * Gestor de Festividades Estacionales para DocentOS (Halloween, Navidad y Verano tropical)
+ * Gestor de Festividades Estacionales para DocentOS (Halloween, Navidad y Verano)
  *
  * Detecta automáticamente si el mes actual corresponde a:
- * - Del 1 de Enero al 1 de Febrero: 🌴 Verano tropical (Lima/Perú)
+ * - Del 1 de Enero al 1 de Febrero: 🌴 Verano (atardecer cálido con acentos pastel)
  * - Octubre (mes 9 en JS) y 1-2 de Noviembre: 🎃 Halloween
  * - Del 20 de Noviembre al 31 de Diciembre: 🎄 Navidad
  *
@@ -14,8 +14,8 @@ import { useState, useEffect } from 'react';
 import i18n from '../i18n';
 
 export type SeasonalTheme = 'halloween' | 'christmas' | 'verano' | 'none';
-export type SeasonalOverride = 'auto' | 'halloween' | 'christmas' | 'verano' | 'none';
-export type SeasonalMode = SeasonalOverride;
+export type SeasonalOverride = 'auto' | 'halloween' | 'christmas' | 'none';
+export type SeasonalMode = SeasonalOverride | 'verano';
 
 export interface SeasonalPluginState {
   enabled: boolean;
@@ -158,15 +158,10 @@ export function getSeasonalTheme(now: Date = new Date()): SeasonalTheme {
   }
 
   if (typeof window !== 'undefined') {
-    const override = getSeasonalOverride();
-    // La vista previa local de Verano (botón «Estilo verano» del panel admin)
-    // se muestra aunque el plugin esté forzando otra festividad.
-    if (override === 'verano') {
-      return 'verano';
-    }
     if (pluginState.mode !== 'auto') {
       return pluginState.mode;
     }
+    const override = getSeasonalOverride();
     if (override !== 'auto') {
       return override;
     }
@@ -184,7 +179,8 @@ export function getSeasonalDisplayOptions(): SeasonalPluginState & { theme: Seas
   return {
     ...state,
     theme,
-    showBanner: active && state.showBanner,
+    // Verano se aplica sin el mensaje/franja superior: solo el estilo ambientado.
+    showBanner: active && state.showBanner && theme !== 'verano',
     showParticles: active && state.showParticles,
     showFestiveHats: active && state.showFestiveHats,
   };
@@ -194,7 +190,8 @@ export function getSeasonalOverride(): SeasonalOverride {
   if (typeof window === 'undefined') return 'auto';
   try {
     const stored = localStorage.getItem(SEASONAL_STORAGE_KEY);
-    if (stored === 'halloween' || stored === 'christmas' || stored === 'verano' || stored === 'none') {
+    // 'verano' ya no se usa como override local: ahora forma parte del plugin global.
+    if (stored === 'halloween' || stored === 'christmas' || stored === 'none') {
       return stored;
     }
     return 'auto';
@@ -303,11 +300,11 @@ export const SEASONAL_INFO: Record<SeasonalTheme, SeasonalInfo> = {
   },
   verano: {
     id: 'verano',
-    get nombre() { return i18n.t('season_verano_nombre', 'Atardecer de Verano'); },
-    emoji: '🌇',
-    get badge() { return i18n.t('season_verano_badge', '🌇 Especial de Verano'); },
-    get mensaje() { return i18n.t('season_verano_mensaje', '¡Atardecer de verano en Lima! Disfruta del cielo carmesí sobre la costa y avanza en tus misiones con toda la energía.'); },
-    colorAcento: '#f97316',
+    get nombre() { return i18n.t('season_verano_nombre', 'Verano'); },
+    emoji: '🌴',
+    get badge() { return i18n.t('season_verano_badge', '🌴 Especial de Verano'); },
+    get mensaje() { return i18n.t('season_verano_mensaje', '¡Atardecer cálido con brisa pastel estilo Miami! Disfruta tus misiones con energía.'); },
+    colorAcento: '#fb923c',
   },
   none: {
     id: 'none',

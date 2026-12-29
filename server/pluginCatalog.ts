@@ -161,7 +161,7 @@ export const PLUGIN_CATALOG: PluginCatalogEntry[] = [
   {
     id: 'seasonal-festivities',
     name: 'Plugin de Festividades y Ambientación Estacional',
-    description: 'Activa, desactiva o fuerza las festividades de DocentOS (Halloween y Navidad) como complemento y respaldo de la automatización automática por calendario.',
+    description: 'Activa, desactiva o fuerza las festividades de DocentOS (Halloween, Navidad y Verano) como complemento y respaldo de la automatización automática por calendario.',
     version: '1.0.0',
     category: 'custom',
     icon: 'Sparkles',

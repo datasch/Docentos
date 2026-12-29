@@ -112,6 +112,29 @@ test('Plugin Festividades: permite forzar Navidad/Halloween o apagar elementos s
   });
 });
 
+test('Plugin Festividades: permite forzar Verano desde el plugin global', () => {
+  const winterDay = new Date(2026, 5, 15, 12, 0, 0);
+
+  pluginManager.togglePlugin('seasonal-festivities', true);
+  pluginManager.updateConfig('seasonal-festivities', {
+    mode: 'verano',
+    showBanner: true,
+    showParticles: true,
+    showFestiveHats: true,
+  });
+
+  assert.equal(getSeasonalTheme(winterDay), 'verano');
+  const display = getSeasonalDisplayOptions();
+  assert.equal(display.theme, 'verano');
+  // Verano se muestra sin el mensaje/franja superior
+  assert.equal(display.showBanner, false);
+  assert.equal(display.showParticles, true);
+  assert.equal(display.showFestiveHats, true);
+
+  // Restaurar estado por defecto para no contaminar otros tests
+  pluginManager.updateConfig('seasonal-festivities', { mode: 'auto' });
+});
+
 test('Buzón de Escucha NPS: el modal ya no ofrece envío anónimo y el CSV/panel expone al autor', () => {
   // En SSR sin document, createPortal no se ejecuta si isOpen=false; verificamos la exportación y toStaffEntry + tipos.
   assert.equal(typeof ListeningBoxModal, 'function');

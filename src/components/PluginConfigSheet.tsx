@@ -149,6 +149,7 @@ function getPluginSelectOptions(
       { value: 'auto', label: t('festividadModoAutoTitulo', 'Automático (Calendario)') },
       { value: 'christmas', label: t('festividadModoNavidadTitulo', 'Forzar Navidad') },
       { value: 'halloween', label: t('festividadModoHalloweenTitulo', 'Forzar Halloween') },
+      { value: 'verano', label: t('festividadModoVeranoTitulo', 'Forzar Verano') },
       { value: 'none', label: t('festividadModoNingunoTitulo', 'Apagar Festividades') },
     ];
   }
