@@ -219,7 +219,7 @@ El script `npm start` usa la sintaxis POSIX `NODE_ENV=production node dist/serve
 1. Inicia sesión como administrador (`giantucchi@academia.com` / `admin123`).
 2. Entra a **Admin** y baja hasta el final del panel.
 3. Pulsa **Estilo verano**:
-   - Se activa la vista previa del tema **Atardecer de verano** en toda la página (paleta carmesí/naranja/dorado, sin sol flotante).
+   - Se activa la vista previa del tema **Atardecer de verano** en toda la página (paleta carmesí/naranja/dorado, sol bajo en el horizonte, palmeras en sombra, arena fija al pie y detalles sutiles de carnaval limeño: globos de agua y confeti fino).
    - La preferencia se guarda localmente en `localStorage` (`docentos_festive_theme`).
 4. Vuelve a pulsar **Estilo verano** para desactivar la vista previa y regresar al tema automático de la fecha.
 5. Activación automática para todos los usuarios: **del 1 de enero al 1 de febrero de cada año**.

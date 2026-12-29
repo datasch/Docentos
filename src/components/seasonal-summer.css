@@ -1,8 +1,10 @@
 /* ==========================================================================
-   VERANO — Atardecer (inspirado en el atardecer de Ashita no Joe 2)
+   VERANO — Atardecer limeño (inspirado en el atardecer de Ashita no Joe 2)
    Activo del 1 de enero al 1 de febrero (verano en Lima / Perú).
    Paleta: cielo carmesí, naranja quemado, ámbar dorado y siluetas de marrón profundo.
-   Sin sol ni capas que tapen el contenido: solo ambiente de fondo y partículas sutiles.
+   Escenografía: sol bajo en el horizonte, palmeras en sombra, arena fija en el borde
+   inferior (como la nieve navideña) y detalles sutiles de carnaval (globos de agua,
+   confeti fino) que nunca tapan el contenido.
    Se aplica cuando <html> y <body> llevan data-festividad="verano".
    ========================================================================== */
 
@@ -59,9 +61,18 @@ html[data-festividad="verano"] body:is(.theme-violet, .theme-emerald, .theme-cya
   --hielo-border-strong: rgba(255, 165, 120, 0.42) !important;
 
   --verano-leaf-opacity: 0.4;
-  --verano-wave-back: rgba(153, 27, 27, 0.34);
-  --verano-wave-mid: rgba(194, 65, 12, 0.3);
-  --verano-wave-front: rgba(251, 146, 60, 0.22);
+  --verano-sun-core: #fff1bf;
+  --verano-sun-mid: #ffc76b;
+  --verano-sun-edge: #f97316;
+  --verano-palm: #110406;
+  --verano-frond-shadow: rgba(12, 3, 5, 0.72);
+  --verano-sand-back: #5f3a24;
+  --verano-sand-mid: #825331;
+  --verano-sand-front: #a97042;
+  --verano-sand-light: #cf9560;
+  --verano-sand-grain: rgba(42, 20, 8, 0.45);
+  --verano-sea-back: rgba(13, 116, 144, 0.38);
+  --verano-sea-mid: rgba(34, 211, 238, 0.2);
   --verano-btn-grad: linear-gradient(135deg, #f97316 0%, #fb923c 44%, #fbbf24 100%);
   --verano-btn-grad-hover: linear-gradient(135deg, #fb923c 0%, #fdba74 46%, #fde68a 100%);
   --verano-btn-text: #2a0b06;
@@ -128,9 +139,18 @@ html[data-festividad="verano"] body.mode-light:is(.theme-violet, .theme-emerald,
   --hielo-border-strong: #b87e60 !important;
 
   --verano-leaf-opacity: 0.34;
-  --verano-wave-back: rgba(194, 65, 12, 0.14);
-  --verano-wave-mid: rgba(234, 88, 12, 0.18);
-  --verano-wave-front: rgba(180, 83, 9, 0.14);
+  --verano-sun-core: #fff6d6;
+  --verano-sun-mid: #fbbf24;
+  --verano-sun-edge: #f97316;
+  --verano-palm: #6b3b22;
+  --verano-frond-shadow: rgba(124, 63, 32, 0.5);
+  --verano-sand-back: #e9c18f;
+  --verano-sand-mid: #dcab73;
+  --verano-sand-front: #c98e58;
+  --verano-sand-light: #f5d9ae;
+  --verano-sand-grain: rgba(120, 63, 22, 0.3);
+  --verano-sea-back: rgba(14, 116, 144, 0.28);
+  --verano-sea-mid: rgba(34, 211, 238, 0.2);
   --verano-btn-grad: linear-gradient(135deg, #991b1b 0%, #c2410c 52%, #b45309 100%);
   --verano-btn-grad-hover: linear-gradient(135deg, #7f1d1d 0%, #9a3412 52%, #92400e 100%);
   --verano-btn-text: #ffffff;
@@ -187,6 +207,21 @@ html[data-festividad="verano"] body.mode-light .camino-cosmico-fondo {
     radial-gradient(880px 500px at 96% 0%, rgba(248, 113, 113, 0.24), transparent 64%),
     radial-gradient(780px 480px at 2% 18%, rgba(253, 186, 116, 0.28), transparent 66%),
     linear-gradient(180deg, #fff3e7 0%, #fbe7d8 55%, #f6d7c1 100%) !important;
+}
+
+/* Las vistas de curso y el camino dejan ver la escenografía global sin duplicar fondos */
+html[data-festividad="verano"] body .constellation-viewer-root,
+html[data-festividad="verano"] body .camino-cosmico-fondo,
+html[data-festividad="verano"][data-color-mode="light"] body .constellation-viewer-root,
+html[data-festividad="verano"].mode-light body .constellation-viewer-root,
+html[data-festividad="verano"][data-color-mode="light"] body .camino-cosmico-fondo,
+html[data-festividad="verano"].mode-light body .camino-cosmico-fondo,
+html[data-festividad="verano"] body[data-color-mode="light"] .constellation-viewer-root,
+html[data-festividad="verano"] body.mode-light .constellation-viewer-root,
+html[data-festividad="verano"] body[data-color-mode="light"] .camino-cosmico-fondo,
+html[data-festividad="verano"] body.mode-light .camino-cosmico-fondo {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Superficies oscuras fijas heredadas que no usan tokens */
@@ -662,14 +697,150 @@ html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
 }
 
 /* --------------------------------------------------------------------------
-   10. Ambiente global: solo partículas sutiles (sin sol ni capas que tapen)
+   10. Escenografía global: sol bajo, palmeras en sombra y arena fija al pie
    -------------------------------------------------------------------------- */
+.verano-scenery {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.verano-sun {
+  position: absolute;
+  right: clamp(18px, 10vw, 150px);
+  bottom: clamp(64px, 13vh, 126px);
+  z-index: 0;
+  width: clamp(190px, 25vw, 340px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 46%,
+    var(--verano-sun-core) 0%,
+    var(--verano-sun-mid) 26%,
+    var(--verano-sun-edge) 46%,
+    rgba(249, 115, 22, 0.22) 59%,
+    transparent 70%
+  );
+  opacity: 0.78;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-sun,
+html[data-festividad="verano"].mode-light .verano-sun {
+  opacity: 0.6;
+}
+
+.verano-palm {
+  position: absolute;
+  bottom: clamp(32px, 5vh, 58px);
+  z-index: 1;
+  height: auto;
+  color: var(--verano-palm);
+  opacity: 0.7;
+  pointer-events: none;
+  filter: blur(0.4px);
+}
+
+.verano-palm--left {
+  left: clamp(-18px, 0.5vw, 20px);
+  width: clamp(165px, 19vw, 300px);
+}
+
+.verano-palm--right {
+  right: clamp(-14px, 0.5vw, 18px);
+  width: clamp(140px, 16vw, 255px);
+  opacity: 0.56;
+  transform: scaleX(-1);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-palm,
+html[data-festividad="verano"].mode-light .verano-palm {
+  opacity: 0.2;
+}
+
+.verano-frond {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  color: var(--verano-frond-shadow);
+  opacity: 0.24;
+  pointer-events: none;
+  filter: blur(1.2px);
+}
+
+.verano-frond svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.verano-frond--right {
+  top: -8%;
+  right: -7%;
+  width: clamp(360px, 50vw, 820px);
+  transform: rotate(-6deg);
+}
+
+.verano-frond--left {
+  top: -14%;
+  left: -10%;
+  width: clamp(320px, 42vw, 700px);
+  opacity: 0.16;
+  transform: rotate(154deg) scaleX(-1);
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-frond,
+html[data-festividad="verano"].mode-light .verano-frond {
+  opacity: 0.11;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-frond--left,
+html[data-festividad="verano"].mode-light .verano-frond--left {
+  opacity: 0.08;
+}
+
+.verano-sandbanks {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  height: 88px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.verano-sandbanks svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 -6px 12px rgba(20, 8, 4, 0.12));
+}
+
+/* En la app compacta la barra inferior es fija: la arena descansa justo encima */
+body:has(.academy-tabbar) .verano-sandbanks {
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+/* Ambiente global: partículas, confeti fino y globos de agua */
 .verano-ambient-container {
   position: fixed;
   inset: 0;
   z-index: 30;
   overflow: hidden;
   pointer-events: none;
+}
+
+.verano-confetti {
+  position: absolute;
+  top: -6vh;
+  width: var(--verano-confetti-w, 5px);
+  height: var(--verano-confetti-h, 12px);
+  border-radius: 9999px;
+  background: var(--verano-confetti-color, #fbbf24);
+  opacity: 0;
+  animation: verano-confetti-fall var(--verano-confetti-duration, 17s) linear infinite;
+  animation-delay: var(--verano-confetti-delay, 0s);
+  will-change: transform;
 }
 
 .verano-leaf {
@@ -707,51 +878,67 @@ html[data-festividad="verano"].mode-light .verano-mote {
   opacity: 0.36;
 }
 
+.verano-balloon {
+  position: absolute;
+  width: var(--verano-balloon-size, 26px);
+  opacity: 0.54;
+  animation: verano-balloon-float var(--verano-balloon-duration, 9s) ease-in-out infinite alternate;
+  animation-delay: var(--verano-balloon-delay, 0s);
+  will-change: transform;
+  filter: drop-shadow(0 5px 8px rgba(8, 20, 30, 0.2)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.18));
+}
+
+.verano-balloon svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+html[data-festividad="verano"][data-color-mode="light"] .verano-balloon,
+html[data-festividad="verano"].mode-light .verano-balloon {
+  opacity: 0.42;
+}
+
 /* --------------------------------------------------------------------------
-   11. Horizonte ondulado del pie de página
+   11. Playa del pie de página: mar, dunas y arena
    -------------------------------------------------------------------------- */
 html[data-festividad="verano"] footer.verano-footer {
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
-  background-image: linear-gradient(180deg, rgba(24, 10, 13, 0) 0%, rgba(249, 115, 22, 0.09) 100%) !important;
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  background-image: linear-gradient(180deg, rgba(24, 10, 13, 0) 0%, rgba(249, 115, 22, 0.09) 70%) !important;
 }
 
 html[data-festividad="verano"][data-color-mode="light"] footer.verano-footer,
 html[data-festividad="verano"].mode-light footer.verano-footer {
-  background-image: linear-gradient(180deg, rgba(251, 231, 216, 0) 0%, rgba(234, 88, 12, 0.1) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(251, 231, 216, 0) 0%, rgba(234, 88, 12, 0.1) 70%) !important;
 }
 
 @media (min-width: 640px) {
   html[data-festividad="verano"] footer.verano-footer {
-    padding-bottom: 6.5rem !important;
+    padding-bottom: 8.5rem !important;
   }
 }
 
-.verano-footer-waves {
+.verano-footer-beach {
   position: absolute;
   inset: auto 0 0 0;
-  height: 110px;
+  height: 132px;
   pointer-events: none;
   z-index: 1;
   overflow: hidden;
 }
 
-.verano-footer-waves svg {
+.verano-footer-beach svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.verano-footer-waves path {
-  animation: verano-wave-drift 11s ease-in-out infinite;
+.verano-footer-sea--back path {
+  animation: verano-wave-drift 12s ease-in-out infinite;
 }
 
-.verano-footer-waves path:nth-child(2) {
-  animation-duration: 8.5s;
-  animation-direction: reverse;
-}
-
-.verano-footer-waves path:nth-child(3) {
-  animation-duration: 13s;
+.verano-footer-sea--front path {
+  animation: verano-wave-drift 9s ease-in-out infinite reverse;
 }
 
 /* --------------------------------------------------------------------------
@@ -789,6 +976,39 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
   }
 }
 
+@keyframes verano-balloon-float {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(8px, -18px, 0) rotate(3deg);
+  }
+  100% {
+    transform: translate3d(-6px, -34px, 0) rotate(-2deg);
+  }
+}
+
+@keyframes verano-confetti-fall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(34px, 48vh, 0) rotate(220deg);
+    opacity: 0.38;
+  }
+  90% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate3d(-22px, 112vh, 0) rotate(520deg);
+    opacity: 0;
+  }
+}
+
 @keyframes verano-sunline {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
@@ -803,8 +1023,38 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
    13. Movimiento reducido y pantallas pequeñas
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
-  .verano-footer-waves {
-    height: 76px;
+  .verano-sun {
+    right: -28px;
+    bottom: 66px;
+    width: 190px;
+    opacity: 0.6;
+  }
+  .verano-palm {
+    bottom: 28px;
+  }
+  .verano-palm--left {
+    left: -16px;
+    width: 128px;
+  }
+  .verano-palm--right {
+    right: -12px;
+    bottom: 24px;
+    width: 108px;
+  }
+  .verano-frond--right {
+    top: -4%;
+    right: -18%;
+    width: 360px;
+    opacity: 0.16;
+  }
+  .verano-frond--left {
+    display: none;
+  }
+  .verano-sandbanks {
+    height: 58px;
+  }
+  .verano-footer-beach {
+    height: 104px;
   }
   .verano-navbar-sunline {
     height: 2px;
@@ -813,9 +1063,14 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
 
 @media (prefers-reduced-motion: reduce) {
   .verano-navbar-sunline,
-  .verano-footer-waves path,
+  .verano-footer-sea path,
   .verano-leaf,
-  .verano-mote {
+  .verano-mote,
+  .verano-balloon,
+  .verano-confetti {
     animation: none !important;
+  }
+  .verano-confetti {
+    display: none;
   }
 }

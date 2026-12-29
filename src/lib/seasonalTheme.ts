@@ -306,7 +306,7 @@ export const SEASONAL_INFO: Record<SeasonalTheme, SeasonalInfo> = {
     get nombre() { return i18n.t('season_verano_nombre', 'Atardecer de Verano'); },
     emoji: '🌇',
     get badge() { return i18n.t('season_verano_badge', '🌇 Especial de Verano'); },
-    get mensaje() { return i18n.t('season_verano_mensaje', '¡Atardecer de verano! Disfruta del cielo carmesí y avanza en tus misiones con toda la energía.'); },
+    get mensaje() { return i18n.t('season_verano_mensaje', '¡Atardecer de verano en Lima! Disfruta del cielo carmesí sobre la costa y avanza en tus misiones con toda la energía.'); },
     colorAcento: '#f97316',
   },
   none: {
