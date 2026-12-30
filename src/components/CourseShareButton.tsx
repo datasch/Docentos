@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Share2, X, MessageCircle } from 'lucide-react';
 import { courseShareUrl } from '../lib/courseSharing';
+import { copyText } from '../lib/clipboard';
 import { useBodyScrollLock } from '../lib/useBodyScrollLock';
 
 export function CourseShareButton({ course, variant = 'default', iconOnly = false }: { course: { id: string; title: string; published: boolean }; variant?: 'default' | 'featured' | 'overlay' | 'card'; iconOnly?: boolean }) {
@@ -19,8 +20,8 @@ export function CourseShareButton({ course, variant = 'default', iconOnly = fals
   }, [open]);
   if (!course.published) return null;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); setMessage(t('common.linkCopied', 'Enlace copiado')); }
-    catch { input.current?.select(); setMessage(t('common.copyLinkNotice', 'Selecciona y copia el enlace para compartirlo.')); }
+    if (await copyText(url)) setMessage(t('common.linkCopied', 'Enlace copiado'));
+    else { input.current?.select(); setMessage(t('common.copyLinkNotice', 'Selecciona y copia el enlace para compartirlo.')); }
   };
   const nativeShare = async () => {
     try { await navigator.share({ title: course.title, text: t('common.recommendCourse', { title: course.title, defaultValue: `Te recomiendo este curso: ${course.title}` }), url }); }

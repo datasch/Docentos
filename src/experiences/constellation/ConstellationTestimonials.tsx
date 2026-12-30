@@ -250,7 +250,7 @@ export const ConstellationTestimonials: React.FC<ConstellationTestimonialsProps>
             <button
               type="button"
               onClick={() => setShowDevMocks((prev) => !prev)}
-              className="px-2.5 py-1 rounded-lg bg-purple-600 text-white hover:bg-purple-500 font-mono text-[11px]"
+              className="inline-flex min-h-11 items-center rounded-lg bg-purple-600 px-3 py-2 text-xs text-white hover:bg-purple-500 font-mono touch-manipulation"
             >
               {showDevMocks ? t('ocultarMocksLocales', 'Ocultar mocks locales') : t('verMocksLocalesDePrueba', 'Ver mocks locales de prueba')}
             </button>

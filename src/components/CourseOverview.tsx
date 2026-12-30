@@ -15,6 +15,7 @@ import {
 import type { Course, User } from '../types';
 import { CourseShareButton } from './CourseShareButton';
 import { api } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 
 export function CourseOverview({
   course,
@@ -87,9 +88,9 @@ export function CourseOverview({
     }
   };
 
-  const handleCopyEmail = () => {
+  const handleCopyEmail = async () => {
     if (!effectiveMentor?.email) return;
-    navigator.clipboard.writeText(effectiveMentor.email);
+    if (!(await copyText(effectiveMentor.email))) return;
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
   };

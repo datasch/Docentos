@@ -35,6 +35,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { Course, Meeting, MeetingType, User } from '../types';
 import {
   generateJitsiMeetingUrl,
@@ -268,12 +269,11 @@ export const MeetingManager: React.FC<MeetingManagerProps> = ({
   };
 
   const handleCopyLink = async (meeting: Meeting) => {
-    try {
-      await navigator.clipboard.writeText(meeting.meetingUrl);
+    if (await copyText(meeting.meetingUrl)) {
       setCopiedId(meeting.id);
       flashNotice(t('enlaceCopiadoAlPortapapeles', 'Enlace copiado al portapapeles'));
       setTimeout(() => setCopiedId(null), 2500);
-    } catch {
+    } else {
       flashNotice(t('noSePudoCopiarAutomaticamenteElEnlace', 'No se pudo copiar automáticamente el enlace'));
     }
   };

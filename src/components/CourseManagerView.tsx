@@ -52,6 +52,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { DriveCourseImport } from './DriveCourseImport';
 import { YouTubeCourseBuilder } from './YouTubeCourseBuilder';
 import { CourseCardDescription } from './CourseCardDescription';
@@ -554,13 +555,9 @@ export const CourseManagerView: React.FC<CourseManagerViewProps> = ({
   };
 
   const copySourceUrl = async (key: string, url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedUrlKey(key);
-      window.setTimeout(() => setCopiedUrlKey((curr) => (curr === key ? null : curr)), 1800);
-    } catch {
-      // Silencio si el navegador bloquea el portapapeles
-    }
+    if (!(await copyText(url))) return;
+    setCopiedUrlKey(key);
+    window.setTimeout(() => setCopiedUrlKey((curr) => (curr === key ? null : curr)), 1800);
   };
 
   const startEditVideo = (video: VideoDriveLink) => {

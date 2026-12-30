@@ -204,11 +204,12 @@ export const ConstellationNavbar: React.FC<ConstellationNavbarProps> = ({
 
         {/* 1. Logo Lockup con soporte para logo personalizado y adorno festivo */}
         <button
+          type="button"
           onClick={() => {
             onSelectTab('explore');
             if (activeTab === 'explore') window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="academy-nav-brand flex items-center gap-2 sm:gap-3 group text-left cursor-pointer select-none bg-transparent border-0 p-0 min-w-0 shrink relative"
+          className="academy-nav-brand flex min-h-11 items-center gap-2 sm:gap-3 group text-left cursor-pointer select-none bg-transparent border-0 p-0 min-w-0 shrink relative"
         >
           {/* Logo Mark Oficial o Personalizado del Campus */}
           <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-300 relative">

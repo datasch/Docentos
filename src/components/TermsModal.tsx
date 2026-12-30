@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Copy, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { normalizeLanguage } from '../i18n/languages';
 import { parseContract } from '../lib/contractMarkdown';
 import { useBodyScrollLock } from '../lib/useBodyScrollLock';
@@ -96,16 +97,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose }) => {
 
   const copySeal = async () => {
     if (!data?.contractHash) return;
-    try {
-      await navigator.clipboard.writeText(data.contractHash);
-    } catch {
-      const area = document.createElement('textarea');
-      area.value = data.contractHash;
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
+    if (!(await copyText(data.contractHash))) return;
     setCopied(true);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(false), 2000);

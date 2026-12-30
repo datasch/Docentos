@@ -10,6 +10,7 @@ import { dateLocale } from '../i18n/format';
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, ShieldCheck, Copy, Check, X } from 'lucide-react';
 import { api } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { CertificateRecord } from '../types';
 import { useBodyScrollLock } from '../lib/useBodyScrollLock';
 import { useTranslation } from 'react-i18next'
@@ -60,9 +61,9 @@ export const CertificateVerifyModal: React.FC<CertificateVerifyModalProps> = ({
     }
   };
 
-  const copyVerificationLink = () => {
+  const copyVerificationLink = async () => {
     const link = `${window.location.origin}/verify/${encodeURIComponent(code.trim().toUpperCase())}`;
-    navigator.clipboard.writeText(link);
+    if (!(await copyText(link))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };

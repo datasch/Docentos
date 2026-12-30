@@ -3,6 +3,7 @@ import { X, Check, Copy } from 'lucide-react';
 import type { ContractSignature } from './AdminCertificationView';
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { copyText } from '../lib/clipboard'
 
 const STATE: Record<ContractSignature['status'], string> = { VIGENTE: 'Vigente', POR_VENCER: 'Por vencer', EXPIRADO: 'Expirado' };
 const day = (v: string) => new Date(v).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -14,7 +15,7 @@ function Copyable({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation()
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* sin portapapeles: el texto sigue seleccionable */ }
+    if (await copyText(value)) { setDone(true); setTimeout(() => setDone(false), 1500); }
   };
   return (
     <div className="acta-copy">

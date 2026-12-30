@@ -43,6 +43,7 @@ import {
   Send,
 } from 'lucide-react';
 import { api, type AppNotification } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { LESSON_FOCUS_EVENT, LESSON_PANEL_STORAGE_KEY, NOTIFICATION_EVENT, type LessonFocus } from '../lib/useNotifications';
 import { useBodyScrollLock } from '../lib/useBodyScrollLock';
 import {
@@ -308,13 +309,11 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
 
   const handleCopyEmail = () => {
     if (!effectiveMentor?.email) return;
-    navigator.clipboard
-      .writeText(effectiveMentor.email)
-      .then(() => {
-        setCopiedEmail(true);
-        setTimeout(() => setCopiedEmail(false), 2000);
-      })
-      .catch(() => {});
+    copyText(effectiveMentor.email).then((copied) => {
+      if (!copied) return;
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    });
   };
 
   useBodyScrollLock(Boolean(isModal));

@@ -15,6 +15,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Check, Copy, KeyRound, Loader2, ShieldCheck, ShieldOff } from 'lucide-react';
 import { api, TwoFactorStatus } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { useTranslation } from 'react-i18next'
 
 const ANILLO_FOCO =
@@ -109,11 +110,10 @@ export const TwoFactorPanel: React.FC = () => {
 
   const copiarCodigos = async () => {
     if (!codigosRecuperacion) return;
-    try {
-      await navigator.clipboard.writeText(codigosRecuperacion.join('\n'));
+    if (await copyText(codigosRecuperacion.join('\n'))) {
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2000);
-    } catch {
+    } else {
       // Sin permiso de portapapeles quedan en pantalla para copiarlos a mano.
       setError(t('elNavegadorNoDejoCopiarSeleccionaLos', 'El navegador no dejó copiar. Selecciona los códigos y cópialos a mano.'));
     }
