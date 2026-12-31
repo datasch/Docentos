@@ -61,12 +61,13 @@ html[data-festividad="verano"] body:is(.theme-violet, .theme-emerald, .theme-cya
   --hielo-border-strong: rgba(255, 165, 120, 0.42) !important;
 
   --verano-leaf-opacity: 0.5;
-  --verano-sun-core: #fff9e0;
-  --verano-sun-mid: #ffd166;
-  --verano-sun-edge: #fb923c;
-  --verano-sun-glow: rgba(255, 190, 80, 0.55);
-  --verano-sun-halo: rgba(249, 115, 22, 0.28);
-  --verano-sun-ray: rgba(255, 205, 100, 0.9);
+  --verano-sun-core: #fff0c9;
+  --verano-sun-mid: #ffb04d;
+  --verano-sun-edge: #f4632a;
+  --verano-sun-deep: rgba(185, 40, 16, 0.92);
+  --verano-sun-glow: rgba(255, 150, 70, 0.5);
+  --verano-sun-halo: rgba(244, 88, 40, 0.3);
+  --verano-sun-ray: rgba(255, 170, 90, 0.86);
   --verano-frond-shadow: rgba(12, 3, 5, 0.72);
   --verano-sand-back: #5f3a24;
   --verano-sand-mid: #825331;
@@ -159,6 +160,7 @@ html[data-festividad="verano"] body.mode-light:is(.theme-violet, .theme-emerald,
   --verano-sun-core: #fffde7;
   --verano-sun-mid: #fde047;
   --verano-sun-edge: #fbbf24;
+  --verano-sun-deep: rgba(251, 146, 60, 0.9);
   --verano-sun-glow: rgba(253, 224, 71, 0.5);
   --verano-sun-halo: rgba(251, 191, 36, 0.22);
   --verano-sun-ray: rgba(251, 191, 36, 0.78);
@@ -678,9 +680,9 @@ html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
 
 .verano-sun {
   position: absolute;
-  top: clamp(94px, 13vh, 164px);
-  right: clamp(-40px, 2.5vw, 58px);
-  width: clamp(280px, 32vw, 470px);
+  top: clamp(56px, 8.5vh, 112px);
+  right: clamp(-64px, -1vw, 18px);
+  width: clamp(240px, 27vw, 400px);
   aspect-ratio: 1;
   opacity: 0.94;
   pointer-events: none;
@@ -744,7 +746,7 @@ html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
     var(--verano-sun-core) 15%,
     var(--verano-sun-mid) 44%,
     var(--verano-sun-edge) 78%,
-    rgba(234, 88, 12, 0.9) 100%
+    var(--verano-sun-deep) 100%
   );
   box-shadow:
     0 0 26px 6px var(--verano-sun-glow),
@@ -1134,9 +1136,9 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .verano-sun {
-    top: 88px;
-    right: -58px;
-    width: clamp(220px, 62vw, 290px);
+    top: 68px;
+    right: -64px;
+    width: clamp(195px, 55vw, 255px);
     opacity: 0.82;
   }
 
