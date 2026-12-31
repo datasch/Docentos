@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    VERANO — Atardecer cálido con acentos pastel estilo Miami
    Activo del 1 de enero al 1 de febrero (verano en Lima / Perú).
    Paleta: base de atardecer (carmesí, naranja, ámbar y dorado) complementada con
@@ -60,19 +60,36 @@ html[data-festividad="verano"] body:is(.theme-violet, .theme-emerald, .theme-cya
   --hielo-border: rgba(255, 165, 120, 0.28) !important;
   --hielo-border-strong: rgba(255, 165, 120, 0.42) !important;
 
-  --verano-leaf-opacity: 0.4;
-  --verano-sun-core: #fff1bf;
-  --verano-sun-mid: #ffc76b;
-  --verano-sun-edge: #f97316;
-  --verano-palm: #110406;
+  --verano-leaf-opacity: 0.5;
+  --verano-sun-core: #fff9e0;
+  --verano-sun-mid: #ffd166;
+  --verano-sun-edge: #fb923c;
+  --verano-sun-glow: rgba(255, 190, 80, 0.55);
+  --verano-sun-halo: rgba(249, 115, 22, 0.28);
+  --verano-sun-ray: rgba(255, 205, 100, 0.9);
   --verano-frond-shadow: rgba(12, 3, 5, 0.72);
   --verano-sand-back: #5f3a24;
   --verano-sand-mid: #825331;
   --verano-sand-front: #a97042;
   --verano-sand-light: #cf9560;
   --verano-sand-grain: rgba(42, 20, 8, 0.45);
-  --verano-sea-back: rgba(13, 116, 144, 0.38);
-  --verano-sea-mid: rgba(34, 211, 238, 0.2);
+  --verano-sea-back: rgba(14, 116, 144, 0.5);
+  --verano-sea-mid: rgba(45, 212, 191, 0.32);
+  --verano-foam: rgba(255, 244, 222, 0.62);
+  --verano-wash-strong: rgba(94, 234, 212, 0.38);
+  --verano-wash-mid: rgba(34, 211, 238, 0.22);
+  --verano-wash-front: rgba(125, 211, 252, 0.3);
+  --verano-wash-fade: rgba(45, 212, 191, 0.06);
+  --verano-palm-trunk-a: #4e2812;
+  --verano-palm-trunk-b: #8a4b22;
+  --verano-palm-trunk-c: #c98545;
+  --verano-leaf-a: #34d399;
+  --verano-leaf-b: #10b981;
+  --verano-leaf-c: #059669;
+  --verano-leaf-hi: #6ee7b7;
+  --verano-wood-a: #f59e0b;
+  --verano-wood-b: #b45309;
+  --verano-wood-c: #7c2d12;
   --verano-btn-grad: linear-gradient(135deg, #f97316 0%, #fb923c 44%, #fbbf24 100%);
   --verano-btn-grad-hover: linear-gradient(135deg, #fb923c 0%, #fdba74 46%, #fde68a 100%);
   --verano-btn-text: #2a0b06;
@@ -138,19 +155,36 @@ html[data-festividad="verano"] body.mode-light:is(.theme-violet, .theme-emerald,
   --hielo-border: #8ccadd !important;
   --hielo-border-strong: #62b1cb !important;
 
-  --verano-leaf-opacity: 0.34;
+  --verano-leaf-opacity: 0.42;
   --verano-sun-core: #fffde7;
-  --verano-sun-mid: #fef08a;
+  --verano-sun-mid: #fde047;
   --verano-sun-edge: #fbbf24;
-  --verano-palm: #166534;
+  --verano-sun-glow: rgba(253, 224, 71, 0.5);
+  --verano-sun-halo: rgba(251, 191, 36, 0.22);
+  --verano-sun-ray: rgba(251, 191, 36, 0.78);
   --verano-frond-shadow: rgba(6, 95, 70, 0.42);
   --verano-sand-back: #f3d9a4;
   --verano-sand-mid: #e9c77f;
   --verano-sand-front: #d9ae62;
   --verano-sand-light: #fbf0cf;
   --verano-sand-grain: rgba(120, 82, 24, 0.24);
-  --verano-sea-back: rgba(14, 165, 233, 0.3);
-  --verano-sea-mid: rgba(45, 212, 191, 0.3);
+  --verano-sea-back: rgba(14, 165, 233, 0.34);
+  --verano-sea-mid: rgba(45, 212, 191, 0.4);
+  --verano-foam: rgba(255, 255, 255, 0.85);
+  --verano-wash-strong: rgba(125, 211, 252, 0.44);
+  --verano-wash-mid: rgba(45, 212, 191, 0.2);
+  --verano-wash-front: rgba(186, 230, 253, 0.4);
+  --verano-wash-fade: rgba(45, 212, 191, 0.03);
+  --verano-palm-trunk-a: #6b3a1a;
+  --verano-palm-trunk-b: #a16207;
+  --verano-palm-trunk-c: #d9a441;
+  --verano-leaf-a: #22c55e;
+  --verano-leaf-b: #16a34a;
+  --verano-leaf-c: #15803d;
+  --verano-leaf-hi: #4ade80;
+  --verano-wood-a: #fbbf24;
+  --verano-wood-b: #b45309;
+  --verano-wood-c: #78350f;
   --verano-btn-grad: linear-gradient(135deg, #0369a1 0%, #0b7ea0 48%, #0d9488 100%);
   --verano-btn-grad-hover: linear-gradient(135deg, #075985 0%, #0b7ea0 48%, #0f766e 100%);
   --verano-btn-text: #ffffff;
@@ -632,7 +666,7 @@ html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
 }
 
 /* --------------------------------------------------------------------------
-   10. Escenografía global: sol cálido, palmeras en sombra y brisa pastel
+   10. Escenografía global: sol animado, halos y sombras de palmeras
    -------------------------------------------------------------------------- */
 .verano-scenery {
   position: fixed;
@@ -644,64 +678,85 @@ html[data-festividad="verano"] body.mode-light .seasonal-banner__stripe {
 
 .verano-sun {
   position: absolute;
-  right: clamp(18px, 10vw, 150px);
-  bottom: clamp(64px, 13vh, 126px);
-  z-index: 0;
-  width: clamp(190px, 25vw, 340px);
+  top: clamp(94px, 13vh, 164px);
+  right: clamp(-40px, 2.5vw, 58px);
+  width: clamp(280px, 32vw, 470px);
   aspect-ratio: 1;
-  border-radius: 9999px;
+  opacity: 0.94;
+  pointer-events: none;
+}
+
+.verano-sun__glow {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
   background: radial-gradient(
-    circle at 50% 46%,
-    var(--verano-sun-core) 0%,
-    var(--verano-sun-mid) 26%,
-    var(--verano-sun-edge) 46%,
-    rgba(249, 115, 22, 0.2) 56%,
-    rgba(94, 234, 212, 0.18) 64%,
-    transparent 74%
+    circle,
+    var(--verano-sun-glow) 0%,
+    var(--verano-sun-halo) 40%,
+    transparent 68%
   );
-  opacity: 0.76;
+  filter: blur(22px);
+  animation: verano-sun-glow 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.verano-sun__rays {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--verano-sun-ray) 0deg 1.5deg,
+    transparent 1.5deg 15deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 0 27%, #000 36%, rgba(0, 0, 0, 0.72) 52%, transparent 70%);
+  mask-image: radial-gradient(circle, transparent 0 27%, #000 36%, rgba(0, 0, 0, 0.72) 52%, transparent 70%);
+  opacity: 0.56;
+  animation: verano-sun-spin 64s linear infinite;
+  will-change: transform;
+}
+
+.verano-sun__rays--short {
+  inset: 7%;
+  background: repeating-conic-gradient(
+    from 7.5deg,
+    var(--verano-sun-ray) 0deg 1.8deg,
+    transparent 1.8deg 24deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 0 34%, #000 43%, transparent 59%);
+  mask-image: radial-gradient(circle, transparent 0 34%, #000 43%, transparent 59%);
+  opacity: 0.5;
+  animation: verano-sun-spin-reverse 88s linear infinite;
+}
+
+.verano-sun__core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle at 38% 34%,
+    var(--verano-sun-core) 0%,
+    var(--verano-sun-core) 15%,
+    var(--verano-sun-mid) 44%,
+    var(--verano-sun-edge) 78%,
+    rgba(234, 88, 12, 0.9) 100%
+  );
+  box-shadow:
+    0 0 26px 6px var(--verano-sun-glow),
+    0 0 70px 22px var(--verano-sun-halo),
+    inset 0 0 22px rgba(255, 255, 255, 0.35);
+  animation: verano-sun-breathe 6.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 html[data-festividad="verano"][data-color-mode="light"] .verano-sun,
 html[data-festividad="verano"].mode-light .verano-sun {
-  background: radial-gradient(
-    circle at 50% 46%,
-    #fffde7 0%,
-    #fef08a 26%,
-    #fbbf24 46%,
-    rgba(251, 191, 36, 0.22) 56%,
-    rgba(45, 212, 191, 0.24) 66%,
-    transparent 76%
-  );
-  opacity: 0.55;
-}
-
-.verano-palm {
-  position: absolute;
-  bottom: clamp(32px, 5vh, 58px);
-  z-index: 1;
-  height: auto;
-  color: var(--verano-palm);
-  opacity: 0.7;
-  pointer-events: none;
-  filter: blur(0.4px);
-}
-
-.verano-palm--left {
-  left: clamp(-18px, 0.5vw, 20px);
-  width: clamp(165px, 19vw, 300px);
-}
-
-.verano-palm--right {
-  right: clamp(-14px, 0.5vw, 18px);
-  width: clamp(140px, 16vw, 255px);
-  opacity: 0.56;
-  transform: scaleX(-1);
-}
-
-html[data-festividad="verano"][data-color-mode="light"] .verano-palm,
-html[data-festividad="verano"].mode-light .verano-palm {
-  opacity: 0.2;
+  opacity: 0.82;
 }
 
 .verano-frond {
@@ -745,7 +800,8 @@ html[data-festividad="verano"].mode-light .verano-frond--left {
   opacity: 0.08;
 }
 
-/* Ambiente global: partículas, confeti fino y globos de agua */
+/* Ambiente global: globos de agua, serpentinas y gotas de carnaval peruano cayendo.
+   Misma capa (z-30) que la nevada navideña y siempre sin capturar clics. */
 .verano-ambient-container {
   position: fixed;
   inset: 0;
@@ -754,80 +810,66 @@ html[data-festividad="verano"].mode-light .verano-frond--left {
   pointer-events: none;
 }
 
-.verano-confetti {
-  position: absolute;
-  top: -6vh;
-  width: var(--verano-confetti-w, 5px);
-  height: var(--verano-confetti-h, 12px);
-  border-radius: 9999px;
-  background: var(--verano-confetti-color, #fbbf24);
-  opacity: 0;
-  animation: verano-confetti-fall var(--verano-confetti-duration, 17s) linear infinite;
-  animation-delay: var(--verano-confetti-delay, 0s);
-  will-change: transform;
-}
-
-.verano-leaf {
+.verano-water-balloon,
+.verano-streamer,
+.verano-drop {
   position: absolute;
   top: -14vh;
-  width: var(--verano-leaf-size, 26px);
-  height: var(--verano-leaf-size, 26px);
-  color: var(--verano-leaf-color, #fb923c);
+  pointer-events: none;
+  user-select: none;
   opacity: 0;
-  animation: verano-leaf-fall var(--verano-leaf-duration, 16s) linear infinite;
-  animation-delay: var(--verano-leaf-delay, 0s);
-  will-change: transform;
-  filter: drop-shadow(0 4px 8px rgba(42, 10, 6, 0.35));
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
-.verano-leaf svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.verano-mote {
-  position: absolute;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 214, 140, 0.9) 0%, rgba(94, 234, 212, 0.42) 45%, transparent 72%);
-  opacity: 0.42;
-  animation: verano-mote-float var(--verano-mote-duration, 6s) ease-in-out infinite;
-  animation-delay: var(--verano-mote-delay, 0s);
-  will-change: transform;
-}
-
-html[data-festividad="verano"][data-color-mode="light"] .verano-mote,
-html[data-festividad="verano"].mode-light .verano-mote {
-  background: radial-gradient(circle, rgba(11, 126, 160, 0.55) 0%, rgba(45, 212, 191, 0.3) 45%, transparent 72%);
-  opacity: 0.36;
-}
-
-.verano-balloon {
-  position: absolute;
-  width: var(--verano-balloon-size, 26px);
-  opacity: 0.54;
-  animation: verano-balloon-float var(--verano-balloon-duration, 9s) ease-in-out infinite alternate;
+.verano-water-balloon {
+  width: var(--verano-balloon-w, 28px);
+  animation-name: verano-balloon-fall;
+  animation-duration: var(--verano-balloon-duration, 15s);
   animation-delay: var(--verano-balloon-delay, 0s);
-  will-change: transform;
-  filter: drop-shadow(0 5px 8px rgba(8, 20, 30, 0.2)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.18));
+  filter: drop-shadow(0 4px 6px rgba(8, 20, 30, 0.28));
 }
 
-.verano-balloon svg {
+.verano-water-balloon svg {
   display: block;
   width: 100%;
   height: auto;
 }
 
-html[data-festividad="verano"][data-color-mode="light"] .verano-balloon,
-html[data-festividad="verano"].mode-light .verano-balloon {
-  opacity: 0.42;
+.verano-streamer {
+  animation-name: verano-streamer-fall;
+  animation-duration: var(--verano-streamer-duration, 14s);
+  animation-delay: var(--verano-streamer-delay, 0s);
+  filter: drop-shadow(0 2px 3px rgba(24, 10, 6, 0.22));
+}
+
+.verano-streamer svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.verano-drop {
+  width: var(--verano-drop-w, 9px);
+  color: var(--verano-drop-color, #7dd3fc);
+  animation-name: verano-drop-fall;
+  animation-duration: var(--verano-drop-duration, 7s);
+  animation-delay: var(--verano-drop-delay, 0s);
+  filter: drop-shadow(0 2px 3px rgba(8, 20, 30, 0.25));
+}
+
+.verano-drop svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* --------------------------------------------------------------------------
-   11. Playa del pie de página: mar, dunas y arena
+   11. Playa del pie de página: mar, arena, palmera, silla y pelota de vóley
    -------------------------------------------------------------------------- */
 html[data-festividad="verano"] footer.verano-footer {
-  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(10.25rem + env(safe-area-inset-bottom, 0px)) !important;
   background-image: linear-gradient(180deg, rgba(24, 10, 13, 0) 0%, rgba(249, 115, 22, 0.09) 70%) !important;
 }
 
@@ -836,22 +878,18 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
   background-image: linear-gradient(180deg, rgba(223, 244, 251, 0) 0%, rgba(45, 212, 191, 0.14) 70%) !important;
 }
 
-@media (min-width: 640px) {
-  html[data-festividad="verano"] footer.verano-footer {
-    padding-bottom: 8.5rem !important;
-  }
-}
-
 .verano-footer-beach {
   position: absolute;
   inset: auto 0 0 0;
-  height: 132px;
+  height: 150px;
   pointer-events: none;
   z-index: 1;
-  overflow: hidden;
+  overflow: visible;
 }
 
-.verano-footer-beach svg {
+.verano-footer-beach__shore {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -865,70 +903,196 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
   animation: verano-wave-drift 9s ease-in-out infinite reverse;
 }
 
+.verano-footer-foam {
+  animation: verano-foam-shimmer 6s ease-in-out infinite;
+}
+
+/* Olas que suben y se retiran sobre la arena, como el agua llegando a la orilla */
+.verano-footer-wash {
+  transform-box: fill-box;
+  will-change: transform;
+}
+
+.verano-footer-wash--back {
+  animation: verano-shore-wash 8.5s ease-in-out infinite;
+}
+
+.verano-footer-wash--front {
+  animation: verano-shore-wash 6.5s ease-in-out infinite;
+  animation-delay: -2.4s;
+}
+
+.verano-beach-prop {
+  position: absolute;
+  display: block;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.verano-beach-palm {
+  left: clamp(6px, 5vw, 88px);
+  bottom: 4px;
+  height: clamp(136px, 15vw, 208px);
+  width: auto;
+  z-index: 3;
+  transform-origin: 56% 100%;
+  animation: verano-palm-sway 7.5s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(20, 8, 4, 0.32));
+}
+
+.verano-beach-starfish {
+  left: calc(50% - clamp(96px, 11.5vw, 176px));
+  bottom: 16px;
+  width: clamp(24px, 2.6vw, 38px);
+  z-index: 3;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 3px 3px rgba(20, 8, 4, 0.28));
+}
+
+.verano-beach-chair {
+  left: 50%;
+  bottom: 4px;
+  width: clamp(100px, 10.8vw, 164px);
+  z-index: 4;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 6px 6px rgba(20, 8, 4, 0.28));
+}
+
+.verano-beach-volley {
+  left: calc(50% + clamp(60px, 7.8vw, 130px));
+  bottom: 12px;
+  width: clamp(38px, 4.2vw, 62px);
+  z-index: 4;
+  filter: drop-shadow(0 5px 5px rgba(20, 8, 4, 0.3));
+}
+
+@media (min-width: 640px) {
+  html[data-festividad="verano"] footer.verano-footer {
+    padding-bottom: 12.75rem !important;
+  }
+
+  .verano-footer-beach {
+    height: 196px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    12. Animaciones
    -------------------------------------------------------------------------- */
+@keyframes verano-sun-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes verano-sun-spin-reverse {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes verano-sun-glow {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes verano-sun-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.045); }
+}
+
+@keyframes verano-balloon-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(-22deg) scale(0.86);
+    opacity: 0;
+  }
+  7% {
+    opacity: var(--verano-particle-opacity, 0.85);
+  }
+  22% {
+    transform: translate3d(calc(var(--verano-drift, 30px) * 0.5), 20vh, 0) rotate(16deg) scale(1);
+    opacity: var(--verano-particle-opacity, 0.85);
+  }
+  48% {
+    transform: translate3d(var(--verano-drift, 30px), 46vh, 0) rotate(-12deg) scale(1);
+    opacity: var(--verano-particle-opacity, 0.85);
+  }
+  74% {
+    transform: translate3d(calc(var(--verano-drift, 30px) * 0.35), 74vh, 0) rotate(14deg) scale(1);
+    opacity: var(--verano-particle-opacity, 0.85);
+  }
+  94% {
+    transform: translate3d(calc(var(--verano-drift, 30px) * 0.8), 98vh, 0) rotate(-8deg) scale(1.02);
+    opacity: var(--verano-particle-opacity, 0.85);
+  }
+  100% {
+    transform: translate3d(calc(var(--verano-drift, 30px) * 0.9), 110vh, 0) rotate(-14deg) scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes verano-drop-fall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(10deg) scale(0.9);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--verano-particle-opacity, 0.75);
+  }
+  85% {
+    opacity: var(--verano-particle-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(var(--verano-drift, 26px), 114vh, 0) rotate(-12deg) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes verano-streamer-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  9% {
+    opacity: var(--verano-particle-opacity, 0.68);
+  }
+  32% {
+    transform: translate3d(calc(var(--verano-drift, 34px) * 0.7), 30vh, 0) rotate(calc(var(--verano-spin, 220deg) * 0.35));
+    opacity: var(--verano-particle-opacity, 0.68);
+  }
+  64% {
+    transform: translate3d(calc(var(--verano-drift, 34px) * -0.45), 66vh, 0) rotate(calc(var(--verano-spin, 220deg) * 0.72));
+    opacity: var(--verano-particle-opacity, 0.68);
+  }
+  90% {
+    opacity: var(--verano-particle-opacity, 0.68);
+  }
+  100% {
+    transform: translate3d(var(--verano-drift, 34px), 118vh, 0) rotate(var(--verano-spin, 220deg));
+    opacity: 0;
+  }
+}
+
 @keyframes verano-leaf-fall {
   0% {
     transform: translate3d(0, 0, 0) rotate(0deg);
     opacity: 0;
   }
   8% {
-    opacity: var(--verano-leaf-opacity, 0.4);
+    opacity: var(--verano-leaf-opacity, 0.5);
   }
   50% {
-    transform: translate3d(46px, 58vh, 0) rotate(150deg);
-    opacity: var(--verano-leaf-opacity, 0.4);
+    transform: translate3d(var(--verano-drift, 40px), 56vh, 0) rotate(150deg);
+    opacity: var(--verano-leaf-opacity, 0.5);
   }
   92% {
-    opacity: var(--verano-leaf-opacity, 0.4);
+    opacity: var(--verano-leaf-opacity, 0.5);
   }
   100% {
-    transform: translate3d(-34px, 126vh, 0) rotate(320deg);
-    opacity: 0;
-  }
-}
-
-@keyframes verano-mote-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.28;
-  }
-  50% {
-    transform: translate3d(12px, -24px, 0) scale(1.3);
-    opacity: 0.8;
-  }
-}
-
-@keyframes verano-balloon-float {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-4deg);
-  }
-  50% {
-    transform: translate3d(8px, -18px, 0) rotate(3deg);
-  }
-  100% {
-    transform: translate3d(-6px, -34px, 0) rotate(-2deg);
-  }
-}
-
-@keyframes verano-confetti-fall {
-  0% {
-    transform: translate3d(0, -4vh, 0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.42;
-  }
-  50% {
-    transform: translate3d(34px, 48vh, 0) rotate(220deg);
-    opacity: 0.38;
-  }
-  90% {
-    opacity: 0.3;
-  }
-  100% {
-    transform: translate3d(-22px, 112vh, 0) rotate(520deg);
+    transform: translate3d(calc(var(--verano-drift, 40px) * -0.7), 128vh, 0) rotate(320deg);
     opacity: 0;
   }
 }
@@ -940,7 +1104,29 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
 
 @keyframes verano-wave-drift {
   0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-20px); }
+  50% { transform: translateX(-22px); }
+}
+
+@keyframes verano-shore-wash {
+  0%, 100% {
+    transform: translate3d(-12px, -5px, 0);
+  }
+  45% {
+    transform: translate3d(14px, 12px, 0);
+  }
+  70% {
+    transform: translate3d(4px, 6px, 0);
+  }
+}
+
+@keyframes verano-foam-shimmer {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes verano-palm-sway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.3deg); }
 }
 
 /* --------------------------------------------------------------------------
@@ -948,35 +1134,49 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .verano-sun {
-    right: -28px;
-    bottom: 66px;
-    width: 190px;
-    opacity: 0.6;
+    top: 88px;
+    right: -58px;
+    width: clamp(220px, 62vw, 290px);
+    opacity: 0.82;
   }
-  .verano-palm {
-    bottom: 28px;
-  }
-  .verano-palm--left {
-    left: -16px;
-    width: 128px;
-  }
-  .verano-palm--right {
-    right: -12px;
-    bottom: 24px;
-    width: 108px;
-  }
+
   .verano-frond--right {
     top: -4%;
     right: -18%;
     width: 360px;
     opacity: 0.16;
   }
+
   .verano-frond--left {
     display: none;
   }
+
   .verano-footer-beach {
-    height: 104px;
+    height: 150px;
   }
+
+  .verano-beach-palm {
+    left: 4px;
+    height: 132px;
+  }
+
+  .verano-beach-chair {
+    left: 52%;
+    width: 100px;
+  }
+
+  .verano-beach-volley {
+    left: calc(52% + 56px);
+    width: 38px;
+    bottom: 10px;
+  }
+
+  .verano-beach-starfish {
+    left: calc(52% - 74px);
+    width: 24px;
+    bottom: 14px;
+  }
+
   .verano-navbar-sunline {
     height: 2px;
   }
@@ -985,13 +1185,21 @@ html[data-festividad="verano"].mode-light footer.verano-footer {
 @media (prefers-reduced-motion: reduce) {
   .verano-navbar-sunline,
   .verano-footer-sea path,
-  .verano-leaf,
-  .verano-mote,
-  .verano-balloon,
-  .verano-confetti {
+  .verano-footer-wash,
+  .verano-footer-foam,
+  .verano-beach-palm,
+  .verano-water-balloon,
+  .verano-drop,
+  .verano-streamer,
+  .verano-sun__glow,
+  .verano-sun__rays,
+  .verano-sun__core {
     animation: none !important;
   }
-  .verano-confetti {
+
+  .verano-water-balloon,
+  .verano-drop,
+  .verano-streamer {
     display: none;
   }
 }

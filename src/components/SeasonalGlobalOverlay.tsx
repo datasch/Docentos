@@ -32,37 +32,77 @@ const TropicalFlower: React.FC<{ mirror?: boolean }> = ({ mirror = false }) => (
   </svg>
 );
 
-/** Hoja tropical que cae suavemente en verano. */
-const TropicalLeafShape: React.FC = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true">
+/** Serpentina ondulada de carnaval que cae girando suavemente en verano. */
+const StreamerShape: React.FC = () => (
+  <svg viewBox="0 0 44 132" aria-hidden="true">
     <path
-      d="M16 30C16 21 16 11 16 2c4.4 4 8.4 7.2 13 8.2-4 2.2-7.6 5-10.5 8.8 4-.8 8-.6 11.5 0.4-3.8 2-7.4 4.2-10.4 7-0.8 0.9-1.7 2.2-3.6 3.6Z"
-      fill="currentColor"
+      d="M22 2C6 18 38 34 20 52C4 68 38 84 20 102C10 112 14 122 22 130"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="6.5"
+      strokeLinecap="round"
     />
-    <path d="M16 30C16 21 16 11 16 2" stroke="rgba(60,12,8,0.3)" strokeWidth="1.1" fill="none" />
+    <path
+      d="M22 2C6 18 38 34 20 52C4 68 38 84 20 102C10 112 14 122 22 130"
+      fill="none"
+      stroke="rgba(255, 255, 255, 0.34)"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
   </svg>
 );
 
-/** Palmera en silueta para el atardecer limeño. El color lo define el CSS del tema. */
-const PalmTreeSilhouette: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 240 340" fill="none" aria-hidden="true">
+/** Paleta de globos de agua del carnaval peruano: aqua, celeste, coral, rosa y amarillo. */
+const WATER_BALLOON_PALETTES = [
+  { light: '#ccfbf1', mid: '#5eead4', deep: '#0f766e' },
+  { light: '#e0f2fe', mid: '#7dd3fc', deep: '#0369a1' },
+  { light: '#ffedd5', mid: '#fdba74', deep: '#c2410c' },
+  { light: '#fce7f3', mid: '#f9a8d4', deep: '#be185d' },
+  { light: '#fef9c3', mid: '#fde047', deep: '#a16207' },
+];
+
+/** Globo de agua translúcido con brillo y nudo, protagonista del carnaval. */
+const WaterBalloonShape: React.FC<{ index: number }> = ({ index }) => {
+  const palette = WATER_BALLOON_PALETTES[index % WATER_BALLOON_PALETTES.length];
+  const gradientId = `veranoWaterBalloon${index}`;
+  return (
+    <svg viewBox="0 0 48 64" aria-hidden="true">
+      <defs>
+        <radialGradient id={gradientId} cx="34%" cy="26%" r="80%">
+          <stop offset="0%" stopColor={palette.light} stopOpacity="0.96" />
+          <stop offset="48%" stopColor={palette.mid} stopOpacity="0.86" />
+          <stop offset="100%" stopColor={palette.deep} stopOpacity="0.86" />
+        </radialGradient>
+      </defs>
+      <path
+        d="M24 4C37 4 45 16 45 30C45 43 36 51 24 51C12 51 3 43 3 30C3 16 11 4 24 4Z"
+        fill={`url(#${gradientId})`}
+        stroke="rgba(255, 255, 255, 0.38)"
+        strokeWidth="1.2"
+      />
+      <path d="M20 50L16 60L24 56L32 60L28 50Z" fill={palette.deep} />
+      <ellipse cx="15" cy="19" rx="5" ry="8.5" transform="rotate(26 15 19)" fill="#ffffff" fillOpacity="0.58" />
+      <circle cx="33" cy="15" r="2.4" fill="#ffffff" fillOpacity="0.42" />
+      <path
+        d="M11 40C14 45 19 48 26 48"
+        stroke="#ffffff"
+        strokeOpacity="0.3"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
+/** Gota de agua que salpica entre los globos. */
+const WaterDropShape: React.FC = () => (
+  <svg viewBox="0 0 18 26" aria-hidden="true">
     <path
-      d="M130 340C132 286 122 232 108 180C99 148 92 126 88 106L100 103C106 124 114 146 124 176C142 228 156 284 162 340Z"
+      d="M9 1C13 8 16 12 16 17C16 21.4 12.9 24.5 9 24.5C5.1 24.5 2 21.4 2 17C2 12 5 8 9 1Z"
       fill="currentColor"
     />
-    <g fill="currentColor">
-      <path d="M92 110C62 78 30 68 0 80C32 76 64 86 88 116Z" />
-      <path d="M92 112C58 104 26 118 0 146C32 128 64 122 90 122Z" />
-      <path d="M92 112C56 132 34 160 24 198C46 168 70 148 94 130Z" />
-      <path d="M94 108C72 70 76 34 104 4C92 36 94 72 102 104Z" />
-      <path d="M96 108C116 68 150 42 192 34C158 52 132 82 106 112Z" />
-      <path d="M98 110C134 88 174 86 214 102C176 96 138 102 106 120Z" />
-      <path d="M98 114C136 108 174 122 202 150C172 132 136 126 102 128Z" />
-      <path d="M96 120C128 134 150 158 162 194C142 162 118 144 92 134Z" />
-    </g>
-    <circle cx="93" cy="118" r="6" fill="currentColor" />
-    <circle cx="104" cy="121" r="5" fill="currentColor" />
-    <circle cx="96" cy="128" r="4.5" fill="currentColor" />
+    <ellipse cx="6.6" cy="15.5" rx="1.8" ry="3.2" transform="rotate(18 6.6 15.5)" fill="rgba(255, 255, 255, 0.6)" />
   </svg>
 );
 
@@ -79,37 +119,6 @@ const PalmFrondShadow: React.FC = () => (
     </g>
   </svg>
 );
-
-const WATER_BALLOON_PALETTES = [
-  { light: '#ccfbf1', mid: '#5eead4', deep: '#0f766e' },
-  { light: '#e0f2fe', mid: '#7dd3fc', deep: '#0369a1' },
-  { light: '#ffedd5', mid: '#fdba74', deep: '#c2410c' },
-];
-
-/** Globo de agua translúcido y pequeño para la capa ambiental de verano. */
-const WaterBalloonShape: React.FC<{ index: number }> = ({ index }) => {
-  const palette = WATER_BALLOON_PALETTES[index % WATER_BALLOON_PALETTES.length];
-  const gradientId = `veranoBalloonWater${index}`;
-  return (
-    <svg viewBox="0 0 44 60" aria-hidden="true">
-      <defs>
-        <radialGradient id={gradientId} cx="35%" cy="28%" r="78%">
-          <stop offset="0%" stopColor={palette.light} stopOpacity="0.95" />
-          <stop offset="46%" stopColor={palette.mid} stopOpacity="0.82" />
-          <stop offset="100%" stopColor={palette.deep} stopOpacity="0.78" />
-        </radialGradient>
-      </defs>
-      <path
-        d="M22 4C34 4 42 16 42 30C42 43 33 51 22 51C11 51 2 43 2 30C2 16 10 4 22 4Z"
-        fill={`url(#${gradientId})`}
-      />
-      <path d="M19 50L16 58L22 55L28 58L25 50Z" fill={palette.deep} />
-      <ellipse cx="14" cy="20" rx="4.4" ry="8" transform="rotate(24 14 20)" fill="#ffffff" fillOpacity="0.55" />
-      <circle cx="30" cy="16" r="2.2" fill="#ffffff" fillOpacity="0.38" />
-      <path d="M10 40C13 45 18 48 24 48" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-};
 
 /** Ramita de acebo: dos hojas y tres bayas. `mirror` la gira para que el par quede simétrico. */
 const HollySprig: React.FC<{ mirror?: boolean }> = ({ mirror = false }) => (
@@ -150,12 +159,11 @@ export const SeasonalGlobalOverlay: React.FC = () => {
   const snowCount = narrowScreen ? 18 : 36;
   const batCount = narrowScreen ? 2 : 6;
   const emberCount = narrowScreen ? 4 : 10;
-  const leafCount = narrowScreen ? 3 : 5;
-  const moteCount = narrowScreen ? 4 : 7;
-  const balloonCount = narrowScreen ? 2 : 5;
-  const confettiCount = narrowScreen ? 4 : 8;
-  const LEAF_COLORS = ['#fb923c', '#fbbf24', '#5eead4', '#f9a8d4', '#fdba74'];
-  const CONFETTI_COLORS = ['#fbbf24', '#5eead4', '#f9a8d4', '#fdba74', '#7dd3fc'];
+  const balloonCount = narrowScreen ? 8 : 18;
+  const streamerCount = narrowScreen ? 4 : 9;
+  const dropCount = narrowScreen ? 6 : 14;
+  const CONFETTI_COLORS = ['#fb7185', '#fbbf24', '#5eead4', '#38bdf8', '#fb923c', '#f9a8d4', '#fde68a', '#c4b5fd'];
+  const DROP_COLORS = ['#7dd3fc', '#5eead4', '#bae6fd', '#99f6e4', '#fde68a'];
 
   return (
     <>
@@ -239,13 +247,16 @@ export const SeasonalGlobalOverlay: React.FC = () => {
         </>
       )}
 
-      {/* Escenografía de verano: atardecer cálido con brisa pastel y sombras de palmeras */}
+      {/* Escenografía de verano: sol animado con rayos giratorios y sombras de palmeras */}
       {theme === 'verano' && (
         <>
           <div className="verano-scenery" aria-hidden="true">
-            <div className="verano-sun" />
-            <PalmTreeSilhouette className="verano-palm verano-palm--left" />
-            <PalmTreeSilhouette className="verano-palm verano-palm--right" />
+            <div className="verano-sun">
+              <span className="verano-sun__glow" />
+              <span className="verano-sun__rays verano-sun__rays--long" />
+              <span className="verano-sun__rays verano-sun__rays--short" />
+              <span className="verano-sun__core" />
+            </div>
             <span className="verano-frond verano-frond--right">
               <PalmFrondShadow />
             </span>
@@ -261,97 +272,85 @@ export const SeasonalGlobalOverlay: React.FC = () => {
           className="verano-ambient-container pointer-events-none fixed inset-0 z-30 overflow-hidden [will-change:transform]"
           aria-hidden="true"
         >
-          {/* Confeti sobrio de carnaval: cintas finas en tonos de marca, baja opacidad */}
-          {Array.from({ length: confettiCount }).map((_, i) => {
-            const baseLeft = ((i + 0.5) / confettiCount) * 92 + 4;
-            const jitter = ((i * 11) % 5) - 2;
-            const left = Math.min(96, Math.max(2, baseLeft + jitter));
-            const width = 4 + (i % 3) * 1.4;
-            const height = width * (2.2 + (i % 2) * 0.8);
-            return (
-              <span
-                key={`confetti-${i}`}
-                className="verano-confetti"
-                style={
-                  {
-                    left: `${left.toFixed(2)}%`,
-                    '--verano-confetti-color': CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-                    '--verano-confetti-w': `${width}px`,
-                    '--verano-confetti-h': `${height.toFixed(1)}px`,
-                    '--verano-confetti-duration': `${(15 + ((i * 2.3) % 7)).toFixed(2)}s`,
-                    '--verano-confetti-delay': `${((i * 1.9) % 14).toFixed(2)}s`,
-                  } as React.CSSProperties
-                }
-              />
-            );
-          })}
-
-          {/* Hojas de palmera cayendo suavemente */}
-          {Array.from({ length: leafCount }).map((_, i) => {
-            const baseLeft = ((i + 0.5) / leafCount) * 92 + 4;
-            const jitter = ((i * 13) % 7) - 3;
-            const left = Math.min(96, Math.max(2, baseLeft + jitter));
-            const size = 16 + (i % 4) * 7;
-            return (
-              <span
-                key={`leaf-${i}`}
-                className="verano-leaf"
-                style={
-                  {
-                    left: `${left.toFixed(2)}%`,
-                    '--verano-leaf-size': `${size}px`,
-                    '--verano-leaf-color': LEAF_COLORS[i % LEAF_COLORS.length],
-                    '--verano-leaf-duration': `${(13 + ((i * 1.9) % 8)).toFixed(2)}s`,
-                    '--verano-leaf-delay': `${((i * 1.47) % 10).toFixed(2)}s`,
-                  } as React.CSSProperties
-                }
-              >
-                <TropicalLeafShape />
-              </span>
-            );
-          })}
-
-          {/* Motas de luz doradas flotando */}
-          {Array.from({ length: moteCount }).map((_, i) => {
-            const size = 4 + (i % 4) * 2.5;
-            return (
-              <span
-                key={`mote-${i}`}
-                className="verano-mote"
-                style={
-                  {
-                    top: `${(i * 17 + 7) % 88}%`,
-                    left: `${(((i + 0.5) / moteCount) * 90 + 4).toFixed(2)}%`,
-                    width: `${size}px`,
-                    height: `${size}px`,
-                    '--verano-mote-duration': `${(5 + (i % 4) * 1.4).toFixed(2)}s`,
-                    '--verano-mote-delay': `${((i * 0.63) % 5).toFixed(2)}s`,
-                  } as React.CSSProperties
-                }
-              />
-            );
-          })}
-
-          {/* Globos de agua: detalles de carnaval limeño, translúcidos y en los laterales */}
+          {/* Globos de agua de carnaval cayendo como la nieve navideña */}
           {Array.from({ length: balloonCount }).map((_, i) => {
-            const left = i % 2 === 0 ? 3 + ((i * 5) % 9) : 88 - ((i * 4) % 9);
-            const top = 16 + ((i * 23) % 58);
-            const size = [22, 27, 24, 31, 25][i % 5];
+            const baseLeft = ((i + 0.5) / balloonCount) * 92 + 4;
+            const jitter = ((i * 17) % 9) - 4;
+            const left = Math.min(96, Math.max(2, baseLeft + jitter));
+            const width = 20 + (i % 5) * 3.8;
+            const drift = (i % 2 === 0 ? 1 : -1) * (22 + (i % 5) * 9);
             return (
               <span
-                key={`balloon-${i}`}
-                className="verano-balloon"
+                key={`water-balloon-${i}`}
+                className="verano-water-balloon"
                 style={
                   {
                     left: `${left.toFixed(2)}%`,
-                    top: `${top}%`,
-                    '--verano-balloon-size': `${size}px`,
-                    '--verano-balloon-duration': `${(8.5 + (i % 3) * 1.7).toFixed(2)}s`,
-                    '--verano-balloon-delay': `${((i * 0.85) % 6).toFixed(2)}s`,
+                    '--verano-balloon-w': `${width.toFixed(1)}px`,
+                    '--verano-balloon-duration': `${(12.5 + ((i * 1.73) % 6)).toFixed(2)}s`,
+                    '--verano-balloon-delay': `${((i * 1.31) % 12).toFixed(2)}s`,
+                    '--verano-drift': `${drift}px`,
+                    '--verano-particle-opacity': `${(0.78 + (i % 3) * 0.07).toFixed(2)}`,
                   } as React.CSSProperties
                 }
               >
                 <WaterBalloonShape index={i} />
+              </span>
+            );
+          })}
+
+          {/* Serpentinas onduladas que descienden girando */}
+          {Array.from({ length: streamerCount }).map((_, i) => {
+            const left = 7 + ((i * 37 + 9) % 84);
+            const width = 22 + (i % 4) * 5;
+            const drift = (i % 2 === 0 ? 1 : -1) * (30 + (i % 4) * 12);
+            const spin = (i % 2 === 0 ? 1 : -1) * (200 + (i % 3) * 60);
+            return (
+              <span
+                key={`streamer-${i}`}
+                className="verano-streamer"
+                style={
+                  {
+                    left: `${left}%`,
+                    width: `${width}px`,
+                    color: CONFETTI_COLORS[(i + 2) % CONFETTI_COLORS.length],
+                    '--verano-streamer-duration': `${(11 + ((i * 2.1) % 6)).toFixed(2)}s`,
+                    '--verano-streamer-delay': `${((i * 2.37) % 12).toFixed(2)}s`,
+                    '--verano-drift': `${drift}px`,
+                    '--verano-spin': `${spin}deg`,
+                    '--verano-particle-opacity': `${(0.62 + (i % 3) * 0.1).toFixed(2)}`,
+                  } as React.CSSProperties
+                }
+              >
+                <StreamerShape />
+              </span>
+            );
+          })}
+
+          {/* Gotas de agua salpicando entre los globos */}
+          {Array.from({ length: dropCount }).map((_, i) => {
+            const baseLeft = ((i + 0.5) / dropCount) * 94 + 3;
+            const jitter = ((i * 13) % 11) - 5;
+            const left = Math.min(97, Math.max(2, baseLeft + jitter));
+            const width = 6 + (i % 4) * 1.6;
+            const drift = (i % 2 === 0 ? 1 : -1) * (16 + (i % 4) * 10);
+            return (
+              <span
+                key={`drop-${i}`}
+                className="verano-drop"
+                style={
+                  {
+                    left: `${left.toFixed(2)}%`,
+                    '--verano-drop-w': `${width.toFixed(1)}px`,
+                    '--verano-drop-color': DROP_COLORS[i % DROP_COLORS.length],
+                    '--verano-drop-duration': `${(5.2 + ((i * 1.27) % 3.6)).toFixed(2)}s`,
+                    '--verano-drop-delay': `${((i * 0.97) % 7).toFixed(2)}s`,
+                    '--verano-drift': `${drift}px`,
+                    '--verano-particle-opacity': `${(0.6 + (i % 3) * 0.1).toFixed(2)}`,
+                  } as React.CSSProperties
+                }
+              >
+                <WaterDropShape />
               </span>
             );
           })}

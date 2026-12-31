@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { siteConfig } from '../../config/theme';
 import { usePlatformBrand, DEFAULT_LOGO_URL } from '../../lib/logoConfig';
 import { FestiveHatOverlay } from '../../components/FestiveHatOverlay';
+import { SummerBeachScene } from '../../components/SummerBeachScene';
 import { useSeasonalTheme } from '../../lib/seasonalTheme';
 import { DOCENTOS_VERSION } from '../../version';
 import { CheckCircle2, Github, BookOpen, ShieldCheck, HeartHandshake, ArrowUp } from 'lucide-react';
@@ -158,77 +159,8 @@ export const ConstellationFooter: React.FC<ConstellationFooterProps> = ({
 
       </div>
 
-      {/* Playa limeña en la base del footer durante Verano: mar suave, dunas y arena */}
-      {seasonalTheme === 'verano' && (
-        <div className="verano-footer-beach" aria-hidden="true">
-          <svg viewBox="0 0 1440 150" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="veranoFooterSandBack" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" style={{ stopColor: 'var(--verano-sand-mid)' }} />
-                <stop offset="100%" style={{ stopColor: 'var(--verano-sand-back)' }} />
-              </linearGradient>
-              <linearGradient id="veranoFooterSandFront" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" style={{ stopColor: 'var(--verano-sand-light)' }} />
-                <stop offset="46%" style={{ stopColor: 'var(--verano-sand-front)' }} />
-                <stop offset="100%" style={{ stopColor: 'var(--verano-sand-mid)' }} />
-              </linearGradient>
-              <pattern id="veranoFooterSandGrain" width="18" height="14" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="3" r="0.8" fill="var(--verano-sand-grain)" />
-                <circle cx="11" cy="9" r="0.65" fill="var(--verano-sand-grain)" />
-                <circle cx="15" cy="2" r="0.55" fill="var(--verano-sand-grain)" />
-              </pattern>
-              <path
-                id="veranoFooterDuneBack"
-                d="M0,150 L0,92 C150,68 300,98 480,86 C660,74 780,50 950,74 C1120,96 1270,68 1440,86 L1440,150 Z"
-              />
-              <path
-                id="veranoFooterDuneFront"
-                d="M0,150 L0,118 C180,100 330,130 530,114 C730,98 860,84 1040,108 C1200,130 1340,108 1440,114 L1440,150 Z"
-              />
-            </defs>
-
-            <g className="verano-footer-sea verano-footer-sea--back">
-              <path
-                d="M0,56 C170,34 330,74 520,58 C720,40 860,20 1060,44 C1220,64 1340,42 1440,52 L1440,150 L0,150 Z"
-                fill="var(--verano-sea-back)"
-              />
-            </g>
-            <g className="verano-footer-sea verano-footer-sea--front">
-              <path
-                d="M0,72 C190,52 360,88 550,72 C750,54 900,38 1090,60 C1250,78 1350,62 1440,68 L1440,150 L0,150 Z"
-                fill="var(--verano-sea-mid)"
-              />
-            </g>
-            <path
-              d="M0,70 C190,52 360,86 550,70 C750,54 900,40 1090,60 C1250,76 1350,62 1440,68"
-              fill="none"
-              stroke="var(--verano-sand-light)"
-              strokeOpacity="0.3"
-              strokeWidth="1.2"
-            />
-
-            <use href="#veranoFooterDuneBack" fill="url(#veranoFooterSandBack)" />
-            <use href="#veranoFooterDuneBack" fill="url(#veranoFooterSandGrain)" opacity="0.55" />
-            <use href="#veranoFooterDuneFront" fill="url(#veranoFooterSandFront)" />
-            <use href="#veranoFooterDuneFront" fill="url(#veranoFooterSandGrain)" opacity="0.6" />
-            <use
-              href="#veranoFooterDuneFront"
-              fill="none"
-              stroke="var(--verano-sand-light)"
-              strokeOpacity="0.5"
-              strokeWidth="1.4"
-            />
-
-            {/* Granos de arena y conchitas discretas */}
-            <g fill="var(--verano-sand-light)" opacity="0.55">
-              <ellipse cx="196" cy="136" rx="5" ry="2.4" />
-              <ellipse cx="248" cy="143" rx="3" ry="1.6" />
-              <ellipse cx="1150" cy="138" rx="4.5" ry="2.2" />
-              <ellipse cx="1216" cy="143" rx="2.6" ry="1.4" />
-            </g>
-          </svg>
-        </div>
-      )}
+      {/* Playa en la base del footer durante Verano: mar, arena, palmera, silla y pelota */}
+      {seasonalTheme === 'verano' && <SummerBeachScene />}
 
       {/* Montaña de nieve navideña en la base del footer */}
       {seasonalTheme === 'christmas' && (
