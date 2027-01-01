@@ -16,9 +16,13 @@ import {
   Check,
   ExternalLink,
   Video,
+  BookOpen,
+  Clock,
+  Square,
 } from 'lucide-react';
 import type { VideoDriveLink } from '../../types';
-import { isDriveVideo, parseVideoSource } from '../../lib/videoParser';
+import { isDriveVideo, isReadingLesson, parseVideoSource } from '../../lib/videoParser';
+import { safeExternalUrl } from '../../lib/safeUrl';
 import { MorphingInfinity } from '../loading/MorphingInfinity';
 import { useTranslation } from 'react-i18next'
 
@@ -35,6 +39,142 @@ declare global {
 // ignora el saludo y los comandos: el video no arranca y el tiempo queda en 00:00.
 const YT_CHANNEL = { id: 1, channel: 'widget' } as const;
 const YT_LISTENING_MESSAGE = JSON.stringify({ event: 'listening', ...YT_CHANNEL });
+
+function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-white">
+          {token.slice(2, -2)}
+        </strong>,
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code
+          key={`${keyPrefix}-c-${idx}`}
+          className="rounded bg-white/10 px-1.5 py-0.5 text-[0.88em] font-mono text-cyan-200"
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(
+        <em key={`${keyPrefix}-i-${idx}`} className="italic text-zinc-200">
+          {token.slice(1, -1)}
+        </em>,
+      );
+    }
+    lastIndex = regex.lastIndex;
+    idx += 1;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
+function renderStudyGuideMarkdown(content: string): React.ReactNode[] {
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const nodes: React.ReactNode[] = [];
+  let listItems: string[] = [];
+  let listOrdered = false;
+  let paraLines: string[] = [];
+
+  const flushParagraph = () => {
+    if (paraLines.length === 0) return;
+    const text = paraLines.join(' ').trim();
+    if (text) {
+      nodes.push(
+        <p key={`p-${nodes.length}`} className="text-sm leading-relaxed text-zinc-200/95">
+          {renderInlineMarkdown(text, `p-${nodes.length}`)}
+        </p>,
+      );
+    }
+    paraLines = [];
+  };
+
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    const listKey = `l-${nodes.length}`;
+    const children = listItems.map((item, i) => (
+      <li key={`${listKey}-${i}`} className="text-sm leading-relaxed text-zinc-200/95">
+        {renderInlineMarkdown(item, `${listKey}-${i}`)}
+      </li>
+    ));
+    nodes.push(
+      listOrdered ? (
+        <ol key={listKey} className="list-decimal space-y-1.5 pl-5 marker:text-cyan-300">
+          {children}
+        </ol>
+      ) : (
+        <ul key={listKey} className="list-disc space-y-1.5 pl-5 marker:text-cyan-400">
+          {children}
+        </ul>
+      ),
+    );
+    listItems = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      flushParagraph();
+      flushList();
+      nodes.push(
+        <h3
+          key={`h2-${nodes.length}`}
+          className="mt-4 first:mt-0 text-base font-semibold text-cyan-300 border-b border-white/10 pb-1.5"
+        >
+          {line.slice(3)}
+        </h3>,
+      );
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      flushParagraph();
+      flushList();
+      nodes.push(
+        <h4 key={`h3-${nodes.length}`} className="mt-3 text-sm font-semibold text-white">
+          {line.slice(4)}
+        </h4>,
+      );
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      flushParagraph();
+      if (listItems.length > 0 && listOrdered) flushList();
+      listOrdered = false;
+      listItems.push(line.replace(/^[-*]\s+/, ''));
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      flushParagraph();
+      if (listItems.length > 0 && !listOrdered) flushList();
+      listOrdered = true;
+      listItems.push(line.replace(/^\d+\.\s+/, ''));
+      continue;
+    }
+    flushList();
+    paraLines.push(line);
+  }
+  flushParagraph();
+  flushList();
+  return nodes;
+}
 
 export interface DocentOSPlayerProps {
   video: VideoDriveLink | null;
@@ -122,10 +262,56 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
   const [hoverPosition, setHoverPosition] = useState<number | null>(null);
   const [rippleAction, setRippleAction] = useState<'play' | 'pause' | null>(null);
   const [doubleTapFeedback, setDoubleTapFeedback] = useState<'forward' | 'backward' | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Detener lectura en voz alta al cambiar de lección o desmontar el reproductor.
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setIsSpeaking(false);
+    };
+  }, [video?.id]);
+
+  const toggleStudyAudio = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const plain = `${title || video?.title || ''}. ${(video?.description || '')
+      .replace(/[#*`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()}`;
+    if (!plain) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(plain);
+    const voices = window.speechSynthesis.getVoices();
+    const spanishVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith('es-pe')) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('es-')) ||
+      null;
+    if (spanishVoice) utterance.voice = spanishVoice;
+    utterance.lang = spanishVoice?.lang || 'es-PE';
+    utterance.rate = 1;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }, [isSpeaking, title, video?.title, video?.description]);
 
   // Determinar el proveedor y la URL de reproducción
   const videoDetails = useMemo(() => {
     if (!video) return { mode: 'none' as const };
+
+    if (isReadingLesson(video)) {
+      return {
+        mode: 'reading' as const,
+        provider: 'reading',
+      };
+    }
 
     const isDrive = isDriveVideo(video);
     if (isDrive) {
@@ -716,6 +902,108 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
   };
 
   const currentPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  if (videoDetails.mode === 'reading') {
+    const safeRefUrl = safeExternalUrl(video?.embedUrl || '');
+    const studyText = (video?.description || '').trim();
+    const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+    return (
+      <div
+        ref={containerRef}
+        inert={interactionLocked || undefined}
+        className={`app-video-stage relative mx-auto flex w-full flex-col overflow-hidden bg-slate-950 text-zinc-100 shadow-2xl border border-white/10 ${
+          interactionLocked ? 'pointer-events-none' : ''
+        } ${
+          isFullscreen
+            ? 'h-screen w-screen rounded-none'
+            : 'min-h-[420px] max-h-[72dvh] lg:rounded-2xl'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-900/90 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+              <BookOpen className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 border border-cyan-500/30">
+                  {t('guiaDeEstudio', 'Guía de Estudio')}
+                </span>
+                {video?.duration && (
+                  <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
+                    <Clock className="h-3 w-3" />
+                    {video.duration}
+                  </span>
+                )}
+              </div>
+              <h2 className="truncate text-sm sm:text-base font-semibold text-white mt-0.5">
+                {title || video?.title || t('guiaDeEstudio', 'Guía de Estudio')}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {canSpeak && (
+              <button
+                type="button"
+                onClick={toggleStudyAudio}
+                className={`cursor-pointer inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors border ${
+                  isSpeaking
+                    ? 'bg-rose-500/20 text-rose-200 border-rose-500/40 hover:bg-rose-500/30'
+                    : 'bg-cyan-500/20 text-cyan-200 border-cyan-500/40 hover:bg-cyan-500/30'
+                }`}
+              >
+                {isSpeaking ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                    {t('detenerVoz', 'Detener voz')}
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5" />
+                    {t('escucharClase', 'Escuchar clase')}
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={t('pantallaCompletaF', 'Pantalla Completa (F)')}
+              aria-label={t('alternarPantallaCompleta', 'Alternar pantalla completa')}
+              className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 space-y-3">
+          {studyText ? (
+            renderStudyGuideMarkdown(studyText)
+          ) : (
+            <p className="text-sm text-zinc-400">
+              {t('sinContenidoEnGuia', 'Esta lección no tiene texto cargado aún.')}
+            </p>
+          )}
+
+          {safeRefUrl && (
+            <div className="mt-6 pt-4 border-t border-white/10">
+              <a
+                href={safeRefUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3.5 py-2 text-xs font-medium text-cyan-200 transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t('abrirReferenciaOficial', 'Abrir portal oficial de referencia')}
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

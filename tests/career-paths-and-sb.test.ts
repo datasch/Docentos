@@ -23,6 +23,11 @@ import {
   AVERSON_VETERINARIA_PHASES,
   isAversonAllowedEmail,
 } from '../server/privateCourses.js';
+import {
+  AVERSON_LESSON_GUIDES,
+  AVERSON_QUIZZES_BY_PHASE,
+} from '../server/aversonVeterinariaContent.js';
+import { isDriveVideo, isReadingLesson, supportsPlaybackTracking } from '../src/lib/videoParser.js';
 
 const careers: CareerMatcher[] = GIANTUCCHI_CAREERS.map((c, idx) => ({
   id: `c-${idx + 1}`,
@@ -312,7 +317,23 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
   for (const phase of AVERSON_VETERINARIA_PHASES) {
     assert.ok(phase.lessons.length >= 3, `phase ${phase.order} should have lessons`);
     assert.ok(phase.activities.length >= 1, `phase ${phase.order} should have activities`);
+    phase.lessons.forEach((_, idx) => {
+      const key = `vet-phase-${phase.order}-lesson-${idx + 1}`;
+      const guide = AVERSON_LESSON_GUIDES[key];
+      assert.ok(guide && guide.length >= 400, `missing or short guide for ${key}`);
+    });
+    const quiz = AVERSON_QUIZZES_BY_PHASE[phase.order];
+    assert.equal(quiz?.length, 5, `phase ${phase.order} should have 5 quiz questions`);
+    for (const q of quiz) {
+      assert.equal(q.options.length, 4, `question ${q.id} should have 4 options`);
+      assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length, `invalid correctIndex in ${q.id}`);
+      assert.ok(q.explanation.trim().length > 10, `missing explanation in ${q.id}`);
+    }
   }
+  assert.equal(isDriveVideo({ driveFileId: 'vet-phase-1-lesson-1', mimeType: 'text/markdown' }), false);
+  assert.equal(isDriveVideo({ driveFileId: 'vet-phase-1-lesson-1', mimeType: 'text/html' }), false);
+  assert.equal(isReadingLesson({ mimeType: 'text/markdown' }), true);
+  assert.equal(supportsPlaybackTracking({ driveFileId: 'vet-phase-1-lesson-1', mimeType: 'text/markdown' }), false);
 });
 
 test('canSelfEnrollInCareer allows only one active/paused path unless user is ADMIN', () => {

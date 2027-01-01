@@ -98,6 +98,7 @@ import {
 import { seedDefaultCareers } from './server/careerSeeds.js';
 import {
   AVERSON_CAREER_SLUG,
+  AVERSON_COURSE_ID,
   isAversonAllowedEmail,
   provisionAversonVeterinariaCourse,
 } from './server/privateCourses.js';
@@ -1206,6 +1207,59 @@ app.get(
       },
     });
     if (!course) return sendApiError(res, req, 404, 'COURSE_NOT_FOUND', 'Curso no encontrado');
+
+    if (
+      req.user &&
+      course.id === AVERSON_COURSE_ID &&
+      (isAversonAllowedEmail(req.user.email) || req.user.role === 'ADMIN')
+    ) {
+      const [staleLessons, quizRows] = await Promise.all([
+        prisma.videoDriveLink.count({
+          where: { module: { courseId: AVERSON_COURSE_ID }, mimeType: { not: 'text/markdown' } },
+        }),
+        prisma.moduleQuiz.count({
+          where: { module: { courseId: AVERSON_COURSE_ID } },
+        }),
+      ]);
+      if (staleLessons > 0 || quizRows < 6) {
+        await provisionAversonVeterinariaCourse(req.user.id);
+        const refreshed = await prisma.course.findUnique({
+          where: { id: req.params.courseId },
+          include: {
+            resources: { orderBy: { order: 'asc' } },
+            modules: {
+              orderBy: { order: 'asc' },
+              include: {
+                videos: { orderBy: { order: 'asc' } },
+                resources: { orderBy: { order: 'asc' } },
+              },
+            },
+            ...(includeStaffSources
+              ? {
+                  aiJob: {
+                    select: {
+                      playlist: {
+                        select: { youtubeId: true, title: true },
+                      },
+                    },
+                  },
+                }
+              : {}),
+            mentors: {
+              include: {
+                mentor: {
+                  select: { id: true, name: true, email: true, avatarUrl: true },
+                },
+              },
+            },
+          },
+        });
+        if (refreshed) {
+          course.modules = refreshed.modules;
+          course.resources = refreshed.resources;
+        }
+      }
+    }
 
     const decision = await getCourseAccessDecision(req.user, course.id);
     if (!course.published && !decision.allowed && viewerRole !== 'ADMIN') {
@@ -7360,16 +7414,25 @@ app.get(
       includeUnpublished,
       userId: req.user?.id,
     });
-    if (
-      req.user &&
-      isAversonAllowedEmail(req.user.email) &&
-      !careers.some((c) => c.slug === AVERSON_CAREER_SLUG && c.enrollment?.status === 'ACTIVE')
-    ) {
-      await provisionAversonVeterinariaCourse(req.user.id);
-      careers = await listCareerPaths({
-        includeUnpublished,
-        userId: req.user.id,
-      });
+    if (req.user && isAversonAllowedEmail(req.user.email)) {
+      const hasActiveAverson = careers.some(
+        (c) => c.slug === AVERSON_CAREER_SLUG && c.enrollment?.status === 'ACTIVE',
+      );
+      const [staleLessons, quizRows] = await Promise.all([
+        prisma.videoDriveLink.count({
+          where: { module: { courseId: AVERSON_COURSE_ID }, mimeType: { not: 'text/markdown' } },
+        }),
+        prisma.moduleQuiz.count({
+          where: { module: { courseId: AVERSON_COURSE_ID } },
+        }),
+      ]);
+      if (!hasActiveAverson || staleLessons > 0 || quizRows < 6) {
+        await provisionAversonVeterinariaCourse(req.user.id);
+        careers = await listCareerPaths({
+          includeUnpublished,
+          userId: req.user.id,
+        });
+      }
     }
     res.json({ success: true, careers });
   }),

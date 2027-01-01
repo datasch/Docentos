@@ -12,6 +12,7 @@
  *    con `passwordHash: null` para que active su cuenta vía SSO o restablecimiento.
  */
 import { prisma } from './prisma.js';
+import { AVERSON_LESSON_GUIDES, AVERSON_QUIZZES_BY_PHASE } from './aversonVeterinariaContent.js';
 
 export const AVERSON_EMAIL = 'aversonjzn@gmail.com';
 export const AVERSON_ALLOWED_EMAILS = ['aversonjzn@gmail.com', 'averson@giantucchi.com'] as const;
@@ -468,6 +469,7 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
   // 5. Fases (módulos del curso + etapas de la carrera), lecciones y actividades
   let lessonCount = 0;
   let activityCount = 0;
+  let quizCount = 0;
 
   for (const phase of AVERSON_VETERINARIA_PHASES) {
     const existingModule = await prisma.module.findFirst({
@@ -493,15 +495,30 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
         where: { moduleId: mod.id, order: lOrder },
       });
       const driveFileId = `vet-phase-${phase.order}-lesson-${lOrder}`;
-      if (!existingLesson) {
+      const fullGuide = AVERSON_LESSON_GUIDES[driveFileId] || lesson.description;
+      if (existingLesson) {
+        await prisma.videoDriveLink.update({
+          where: { id: existingLesson.id },
+          data: {
+            driveFileId,
+            title: lesson.title,
+            description: fullGuide,
+            duration: lesson.duration,
+            mimeType: 'text/markdown',
+            embedUrl: lesson.referenceUrl,
+            source: 'EXTERNAL_URL',
+            order: lOrder,
+          },
+        });
+      } else {
         await prisma.videoDriveLink.create({
           data: {
             moduleId: mod.id,
             driveFileId,
             title: lesson.title,
-            description: lesson.description,
+            description: fullGuide,
             duration: lesson.duration,
-            mimeType: 'text/html',
+            mimeType: 'text/markdown',
             embedUrl: lesson.referenceUrl,
             source: 'EXTERNAL_URL',
             order: lOrder,
@@ -510,6 +527,21 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
       }
       lOrder += 1;
       lessonCount += 1;
+    }
+
+    const phaseQuiz = AVERSON_QUIZZES_BY_PHASE[phase.order];
+    if (phaseQuiz && phaseQuiz.length > 0) {
+      await prisma.moduleQuiz.upsert({
+        where: { moduleId: mod.id },
+        create: {
+          moduleId: mod.id,
+          questionsJson: JSON.stringify(phaseQuiz),
+        },
+        update: {
+          questionsJson: JSON.stringify(phaseQuiz),
+        },
+      });
+      quizCount += 1;
     }
 
     const existingStage = await prisma.careerStage.findFirst({
@@ -586,5 +618,6 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
     phases: AVERSON_VETERINARIA_PHASES.length,
     lessons: lessonCount,
     activities: activityCount,
+    quizzes: quizCount,
   };
 }

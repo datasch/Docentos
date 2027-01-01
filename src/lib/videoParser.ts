@@ -23,8 +23,15 @@ export interface VideoLike {
 /**
  * Determina si un video proviene o se almacena en Google Drive.
  */
+export function isReadingLesson(video?: VideoLike | null): boolean {
+  if (!video) return false;
+  const mime = (video.mimeType || '').toLowerCase();
+  return mime === 'text/markdown' || mime === 'text/html' || mime === 'text/plain';
+}
+
 export function isDriveVideo(video?: VideoLike | null): boolean {
   if (!video) return false;
+  if (isReadingLesson(video)) return false;
   if (video.source === 'YOUTUBE' || video.provider === 'youtube') return false;
   const url = `${video.embedUrl || ''} ${video.playbackUrl || ''}`.toLowerCase();
   if (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('youtube-nocookie.com')) return false;
@@ -47,6 +54,7 @@ export function isDriveVideo(video?: VideoLike | null): boolean {
  */
 export function supportsPlaybackTracking(video?: VideoLike | null): boolean {
   if (!video) return false;
+  if (isReadingLesson(video)) return false;
   if (isDriveVideo(video)) return true;
   const provider = video.provider;
   const url = `${video.embedUrl || ''} ${video.playbackUrl || ''}`.toLowerCase();

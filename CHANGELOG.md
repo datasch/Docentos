@@ -12,6 +12,20 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.3.3] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Guías de estudio reales y 6 exámenes por fase para Medicina Veterinaria (`server/aversonVeterinariaContent.ts`).** Se incorporan 26 guías completas estructuradas (objetivo, conceptos clave, fórmulas/esquemas, ejemplo tipo DECO UNMSM/UNFV y errores frecuentes) y 6 `ModuleQuiz` de 5 preguntas cada uno (30 preguntas reales con explicación).
+- **Lector interactivo de Guía de Estudio en `DocentOSPlayer.tsx`.** Las lecciones de lectura (`text/markdown`, `text/html`, `text/plain`) ya no muestran el reproductor negro en `0:00`: renderizan una vista legible y segura (sin `dangerouslySetInnerHTML`) con duración estimada, narración por voz en español (`speechSynthesis`) y enlace oficial de referencia.
+
+### Fixed
+
+- **`isDriveVideo()` y `supportsPlaybackTracking()` (`src/lib/videoParser.ts`).** Se excluyen los tipos de lectura (`text/markdown`, `text/html`, `text/plain`) para evitar tratar IDs de guía como videos de Google Drive y permitir marcar lecciones completadas sin el bloqueo del 90 % de reproducción.
+- **Actualización idempotente automática en producción.** `provisionAversonVeterinariaCourse()` actualiza lecciones existentes y carga los 6 exámenes; `GET /api/careers` y `GET /api/courses/:courseId` auto-actualizan el curso privado si detectan lecciones antiguas o exámenes faltantes.
+
 ## [2.3.2] - 2027-01-01
 
 **No migra el esquema de base de datos.**
