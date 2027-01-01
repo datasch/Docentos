@@ -1,5 +1,5 @@
 /**
- * Provisiona el curso y ruta estrictamente privados para averson@giantucchi.com:
+ * Provisiona el curso y ruta estrictamente privados para aversonjzn@gmail.com:
  * Compendio por fases para admisión de Medicina Veterinaria (UNMSM / UNFV).
  *
  * Uso: npx tsx scripts/seed-averson-veterinaria.ts

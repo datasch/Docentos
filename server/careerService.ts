@@ -58,6 +58,38 @@ export const updateActivityProgressSchema = z.object({
   notes: z.string().trim().max(1500).optional().nullable(),
 });
 
+export const assignCareerEnrollmentSchema = z
+  .object({
+    userId: z.string().trim().min(1).optional(),
+    email: z.string().trim().email().max(255).optional(),
+    status: z.enum(['ACTIVE', 'PAUSED', 'COMPLETED']).optional().default('ACTIVE'),
+    enrollLinkedCourses: z.boolean().optional().default(true),
+  })
+  .refine((data) => Boolean(data.userId || data.email), {
+    message: 'Debes indicar un usuario o correo.',
+  });
+
+export const SELF_ENROLL_BLOCKING_STATUSES = ['ACTIVE', 'PAUSED'] as const;
+
+export function canSelfEnrollInCareer(
+  existingEnrollments: Array<{ careerPathId: string; status: string }>,
+  targetCareerId: string,
+  userRole?: string | null,
+): { allowed: boolean; conflictingCareerId: string | null } {
+  if (userRole === 'ADMIN') {
+    return { allowed: true, conflictingCareerId: null };
+  }
+  const conflict = existingEnrollments.find(
+    (e) =>
+      e.careerPathId !== targetCareerId &&
+      (SELF_ENROLL_BLOCKING_STATUSES as readonly string[]).includes(e.status),
+  );
+  if (conflict) {
+    return { allowed: false, conflictingCareerId: conflict.careerPathId };
+  }
+  return { allowed: true, conflictingCareerId: null };
+}
+
 const CAREER_INCLUDE = {
   stages: {
     orderBy: { order: 'asc' as const },
@@ -554,4 +586,113 @@ export async function syncCareerEnrollmentsFromSb(actorUserId?: string | null) {
     skippedNoAccount,
     skippedNoMatch,
   };
+}
+
+export async function listCareerEnrollments(careerPathId: string) {
+  const rows = await prisma.userCareerEnrollment.findMany({
+    where: { careerPathId },
+    include: {
+      user: { select: { id: true, name: true, email: true, role: true, isActive: true } },
+    },
+    orderBy: { enrolledAt: 'desc' },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.userId,
+    name: row.user.name,
+    email: row.user.email,
+    role: row.user.role,
+    isActive: row.user.isActive,
+    status: row.status,
+    source: row.source,
+    assignedBy: row.assignedBy,
+    enrolledAt: row.enrolledAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+export async function assignUserToCareer(params: {
+  careerPathId: string;
+  userId?: string;
+  email?: string;
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  enrollLinkedCourses: boolean;
+  assignedBy: string;
+}) {
+  const user = params.userId
+    ? await prisma.user.findUnique({
+        where: { id: params.userId },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      })
+    : await prisma.user.findUnique({
+        where: { email: params.email!.toLowerCase() },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      });
+  if (!user) return null;
+
+  const enrollment = await prisma.userCareerEnrollment.upsert({
+    where: { userId_careerPathId: { userId: user.id, careerPathId: params.careerPathId } },
+    create: {
+      userId: user.id,
+      careerPathId: params.careerPathId,
+      status: params.status,
+      source: 'MANUAL',
+      assignedBy: params.assignedBy,
+    },
+    update: {
+      status: params.status,
+      assignedBy: params.assignedBy,
+    },
+  });
+
+  let enrolledCoursesCount = 0;
+  if (params.enrollLinkedCourses && params.status === 'ACTIVE') {
+    const stageCourses = await prisma.careerStageCourse.findMany({
+      where: { stage: { careerPathId: params.careerPathId } },
+      select: { courseId: true },
+    });
+    const uniqueCourseIds = Array.from(new Set(stageCourses.map((sc) => sc.courseId)));
+    for (const courseId of uniqueCourseIds) {
+      await prisma.courseEnrollment.upsert({
+        where: { userId_courseId: { userId: user.id, courseId } },
+        create: {
+          userId: user.id,
+          courseId,
+          status: 'ACTIVE',
+          source: 'ADMIN',
+          accessExpiresAt: null,
+        },
+        update: {
+          status: 'ACTIVE',
+          accessExpiresAt: null,
+        },
+      });
+      enrolledCoursesCount += 1;
+    }
+  }
+
+  return {
+    user,
+    enrollment: {
+      id: enrollment.id,
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isActive: user.isActive,
+      status: enrollment.status,
+      source: enrollment.source,
+      assignedBy: enrollment.assignedBy,
+      enrolledAt: enrollment.enrolledAt.toISOString(),
+      updatedAt: enrollment.updatedAt.toISOString(),
+    },
+    enrolledCoursesCount,
+  };
+}
+
+export async function removeUserFromCareer(careerPathId: string, userId: string): Promise<boolean> {
+  const deleted = await prisma.userCareerEnrollment.deleteMany({
+    where: { careerPathId, userId },
+  });
+  return deleted.count > 0;
 }

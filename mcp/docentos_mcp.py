@@ -1006,7 +1006,7 @@ TOOLS: dict[str, tuple[Any, str, dict[str, Any]]] = {
     ),
     "docentos_provision_averson_veterinaria": (
         t_provision_averson_veterinaria,
-        "[CEO] Aprovisiona el curso y la ruta estrictamente privados de Medicina Veterinaria (UNMSM & UNFV) para averson@giantucchi.com.",
+        "[CEO] Aprovisiona el curso y la ruta estrictamente privados de Medicina Veterinaria (UNMSM & UNFV) para aversonjzn@gmail.com.",
         _schema({}),
     ),
     "docentos_sync_careers_from_sb": (

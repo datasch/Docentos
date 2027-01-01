@@ -7,9 +7,16 @@ import {
   type CareerMatcher,
   type SbSnapshot,
 } from '../server/giantucchiSync.js';
-import { createCareerPathSchema, decorateCareer, updateActivityProgressSchema } from '../server/careerService.js';
+import {
+  assignCareerEnrollmentSchema,
+  canSelfEnrollInCareer,
+  createCareerPathSchema,
+  decorateCareer,
+  updateActivityProgressSchema,
+} from '../server/careerService.js';
 import { GIANTUCCHI_CAREERS } from '../server/careerSeeds.js';
 import {
+  AVERSON_ALLOWED_EMAILS,
   AVERSON_CAREER_SLUG,
   AVERSON_COURSE_ID,
   AVERSON_EMAIL,
@@ -291,12 +298,50 @@ test('decorateCareer computes stage statuses, remaining counts, and journey next
 });
 
 test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () => {
-  assert.equal(AVERSON_EMAIL, 'averson@giantucchi.com');
+  assert.equal(AVERSON_EMAIL, 'aversonjzn@gmail.com');
+  assert.deepEqual([...AVERSON_ALLOWED_EMAILS], ['aversonjzn@gmail.com', 'averson@giantucchi.com']);
   assert.equal(AVERSON_COURSE_ID, 'course-averson-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_CAREER_SLUG, 'averson-medicina-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_VETERINARIA_PHASES.length, 6);
   for (const phase of AVERSON_VETERINARIA_PHASES) {
     assert.ok(phase.lessons.length >= 3, `phase ${phase.order} should have lessons`);
     assert.ok(phase.activities.length >= 1, `phase ${phase.order} should have activities`);
+  }
+});
+
+test('canSelfEnrollInCareer allows only one active/paused path unless user is ADMIN', () => {
+  assert.deepEqual(canSelfEnrollInCareer([], 'career-a', 'EXTERNAL'), {
+    allowed: true,
+    conflictingCareerId: null,
+  });
+  assert.deepEqual(canSelfEnrollInCareer([{ careerPathId: 'career-a', status: 'ACTIVE' }], 'career-a', 'EXTERNAL'), {
+    allowed: true,
+    conflictingCareerId: null,
+  });
+  assert.deepEqual(canSelfEnrollInCareer([{ careerPathId: 'career-a', status: 'ACTIVE' }], 'career-b', 'EXTERNAL'), {
+    allowed: false,
+    conflictingCareerId: 'career-a',
+  });
+  assert.deepEqual(canSelfEnrollInCareer([{ careerPathId: 'career-a', status: 'PAUSED' }], 'career-b', 'MENTEE'), {
+    allowed: false,
+    conflictingCareerId: 'career-a',
+  });
+  assert.deepEqual(canSelfEnrollInCareer([{ careerPathId: 'career-a', status: 'COMPLETED' }], 'career-b', 'EXTERNAL'), {
+    allowed: true,
+    conflictingCareerId: null,
+  });
+  assert.deepEqual(canSelfEnrollInCareer([{ careerPathId: 'career-a', status: 'ACTIVE' }], 'career-b', 'ADMIN'), {
+    allowed: true,
+    conflictingCareerId: null,
+  });
+});
+
+test('assignCareerEnrollmentSchema requires userId or email and defaults enrollLinkedCourses=true', () => {
+  assert.equal(assignCareerEnrollmentSchema.safeParse({}).success, false);
+  const ok = assignCareerEnrollmentSchema.safeParse({ email: 'aversonjzn@gmail.com' });
+  assert.equal(ok.success, true);
+  if (ok.success) {
+    assert.equal(ok.data.status, 'ACTIVE');
+    assert.equal(ok.data.enrollLinkedCourses, true);
   }
 });

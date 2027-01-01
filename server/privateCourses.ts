@@ -1,18 +1,20 @@
 /**
  * Curso y ruta estrictamente privados (ocultos del catálogo público) para
- * `averson@giantucchi.com`: compendio completo por fases para el examen de
- * admisión de Medicina Veterinaria en UNMSM (Área C — Ciencias de la Salud)
- * y UNFV (Universidad Nacional Federico Villarreal).
+ * `aversonjzn@gmail.com` y `averson@giantucchi.com`: compendio completo por
+ * fases para el examen de admisión de Medicina Veterinaria en UNMSM (Área C —
+ * Ciencias de la Salud) y UNFV (Universidad Nacional Federico Villarreal).
  *
  * Seguridad:
  *  - `published: false`, `openToAllRegistered: false`, `isDemo: false`.
- *  - Solo `averson@giantucchi.com` (vía CourseEnrollment ACTIVE) y ADMIN pueden verlo.
+ *  - Solo `aversonjzn@gmail.com`, `averson@giantucchi.com` (vía CourseEnrollment ACTIVE)
+ *    y ADMIN pueden verlo.
  *  - Nunca asigna una contraseña hardcodeada; si el usuario no existe aún se crea
  *    con `passwordHash: null` para que active su cuenta vía SSO o restablecimiento.
  */
 import { prisma } from './prisma.js';
 
-export const AVERSON_EMAIL = 'averson@giantucchi.com';
+export const AVERSON_EMAIL = 'aversonjzn@gmail.com';
+export const AVERSON_ALLOWED_EMAILS = ['aversonjzn@gmail.com', 'averson@giantucchi.com'] as const;
 export const AVERSON_COURSE_ID = 'course-averson-veterinaria-unmsm-unfv';
 export const AVERSON_CAREER_SLUG = 'averson-medicina-veterinaria-unmsm-unfv';
 
@@ -340,23 +342,30 @@ export const AVERSON_VETERINARIA_PHASES: PrivatePhaseSeed[] = [
 ];
 
 export async function provisionAversonVeterinariaCourse(actorUserId?: string | null) {
-  // 1. Buscar o crear usuario averson@giantucchi.com (sin contraseña hardcodeada)
-  const existingUser = await prisma.user.findUnique({
-    where: { email: AVERSON_EMAIL },
-    select: { id: true, email: true, role: true },
-  });
-  const aversonUser =
-    existingUser ??
-    (await prisma.user.create({
-      data: {
-        email: AVERSON_EMAIL,
-        name: 'Averson',
-        role: 'EXTERNAL',
-        passwordHash: null,
-        isActive: true,
-      },
+  // 1. Buscar o crear ambos usuarios autorizados (sin contraseña hardcodeada)
+  const targetUsers: Array<{
+    user: { id: string; email: string; role: string };
+    createdNewUser: boolean;
+  }> = [];
+  for (const email of AVERSON_ALLOWED_EMAILS) {
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
       select: { id: true, email: true, role: true },
-    }));
+    });
+    const user =
+      existingUser ??
+      (await prisma.user.create({
+        data: {
+          email,
+          name: 'Averson',
+          role: 'EXTERNAL',
+          passwordHash: null,
+          isActive: true,
+        },
+        select: { id: true, email: true, role: true },
+      }));
+    targetUsers.push({ user, createdNewUser: !existingUser });
+  }
 
   // 2. Curso estrictamente oculto/privado (published: false, openToAllRegistered: false)
   const course = await prisma.course.upsert({
@@ -383,23 +392,7 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
     },
   });
 
-  // 3. Matrícula activa EXCLUSIVA para averson@giantucchi.com
-  const enrollment = await prisma.courseEnrollment.upsert({
-    where: { userId_courseId: { userId: aversonUser.id, courseId: course.id } },
-    create: {
-      userId: aversonUser.id,
-      courseId: course.id,
-      status: 'ACTIVE',
-      source: 'ADMIN',
-      accessExpiresAt: null,
-    },
-    update: {
-      status: 'ACTIVE',
-      accessExpiresAt: null,
-    },
-  });
-
-  // 4. Ruta de carrera privada (published: false) vinculada al curso oculto
+  // 3. Ruta de carrera privada (published: false) vinculada al curso oculto
   const career = await prisma.careerPath.upsert({
     where: { slug: AVERSON_CAREER_SLUG },
     create: {
@@ -422,17 +415,49 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
     },
   });
 
-  await prisma.userCareerEnrollment.upsert({
-    where: { userId_careerPathId: { userId: aversonUser.id, careerPathId: career.id } },
-    create: {
-      userId: aversonUser.id,
-      careerPathId: career.id,
-      status: 'ACTIVE',
-      source: 'MANUAL',
-      assignedBy: actorUserId || 'ceo-private-course',
-    },
-    update: { status: 'ACTIVE' },
-  });
+  // 4. Matrícula activa de curso y ruta EXCLUSIVA para los correos en AVERSON_ALLOWED_EMAILS
+  const enrolledUsers: Array<{
+    email: string;
+    userId: string;
+    createdNewUser: boolean;
+    enrollmentId: string;
+  }> = [];
+  for (const entry of targetUsers) {
+    const enrollment = await prisma.courseEnrollment.upsert({
+      where: { userId_courseId: { userId: entry.user.id, courseId: course.id } },
+      create: {
+        userId: entry.user.id,
+        courseId: course.id,
+        status: 'ACTIVE',
+        source: 'ADMIN',
+        accessExpiresAt: null,
+      },
+      update: {
+        status: 'ACTIVE',
+        accessExpiresAt: null,
+      },
+    });
+
+    await prisma.userCareerEnrollment.upsert({
+      where: { userId_careerPathId: { userId: entry.user.id, careerPathId: career.id } },
+      create: {
+        userId: entry.user.id,
+        careerPathId: career.id,
+        status: 'ACTIVE',
+        source: 'MANUAL',
+        assignedBy: actorUserId || 'ceo-private-course',
+      },
+      update: { status: 'ACTIVE' },
+    });
+
+    enrolledUsers.push({
+      email: entry.user.email,
+      userId: entry.user.id,
+      createdNewUser: entry.createdNewUser,
+      enrollmentId: enrollment.id,
+    });
+  }
+  const primaryEnrollment = enrolledUsers.find((u) => u.email === AVERSON_EMAIL) ?? enrolledUsers[0];
 
   // 5. Fases (módulos del curso + etapas de la carrera), lecciones y actividades
   let lessonCount = 0;
@@ -543,13 +568,14 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
   }
 
   return {
-    userEmail: aversonUser.email,
-    userId: aversonUser.id,
-    createdNewUser: !existingUser,
+    userEmail: primaryEnrollment.email,
+    userId: primaryEnrollment.userId,
+    createdNewUser: primaryEnrollment.createdNewUser,
     courseId: course.id,
     courseTitle: course.title,
     published: course.published,
-    enrollmentId: enrollment.id,
+    enrollmentId: primaryEnrollment.enrollmentId,
+    enrolledUsers,
     careerSlug: career.slug,
     phases: AVERSON_VETERINARIA_PHASES.length,
     lessons: lessonCount,

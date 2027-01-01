@@ -282,6 +282,30 @@ export const RESPONSE_TRANSLATIONS: Record<string, ResponseTranslation> = {
     'Parcours de carrière introuvable.',
     'Percorso di carriera non trovato.',
   ],
+  'Ya tienes una ruta de aprendizaje activa. Solo un administrador puede asignarte otra ruta.': [
+    'You already have an active learning path. Only an administrator can assign you another one.',
+    'Você já tem uma trilha de aprendizagem ativa. Somente um administrador pode atribuir outra trilha.',
+    'Vous avez déjà un parcours d’apprentissage actif. Seul un administrateur peut vous en attribuer un autre.',
+    'Hai già un percorso di apprendimento attivo. Solo un amministratore può assegnartene un altro.',
+  ],
+  'Usuario no encontrado.': [
+    'User not found.',
+    'Usuário não encontrado.',
+    'Utilisateur introuvable.',
+    'Utente non trovato.',
+  ],
+  'Matrícula de carrera no encontrada.': [
+    'Career enrollment not found.',
+    'Matrícula de carreira não encontrada.',
+    'Inscription au parcours introuvable.',
+    'Iscrizione al percorso non trovata.',
+  ],
+  'Debes indicar un usuario o correo.': [
+    'You must specify a user or email.',
+    'Você deve informar um usuário ou e-mail.',
+    'Vous devez indiquer un utilisateur ou un e-mail.',
+    'Devi indicare un utente o un’email.',
+  ],
   'Error de validación.': [
     'Validation error.',
     'Erro de validação.',

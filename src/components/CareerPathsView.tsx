@@ -18,6 +18,7 @@ import {
   Sparkles,
   Trash2,
   Unlink,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -41,6 +42,26 @@ interface CatalogCourseOption {
   title: string;
   category: string;
   published: boolean;
+}
+
+interface AdminUserOption {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+interface CareerEnrollmentRow {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  source: string;
+  assignedBy?: string | null;
+  enrolledAt: string;
 }
 
 interface CareerCourseItem {
@@ -293,6 +314,14 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
   const [activityForm, setActivityForm] = useState<ActivityFormState | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [enrollmentsOpen, setEnrollmentsOpen] = useState(false);
+  const [adminUsers, setAdminUsers] = useState<AdminUserOption[]>([]);
+  const [careerEnrollments, setCareerEnrollments] = useState<CareerEnrollmentRow[]>([]);
+  const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
+  const [assignEmail, setAssignEmail] = useState('');
+  const [assignStatus, setAssignStatus] = useState<'ACTIVE' | 'PAUSED' | 'COMPLETED'>('ACTIVE');
+  const [assignLinkedCourses, setAssignLinkedCourses] = useState(true);
+
   const isAdmin = currentUser?.role === 'ADMIN';
 
   const notify = (msg: string, tone: 'info' | 'error' = 'info') => {
@@ -362,6 +391,111 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
   }, [isAdmin, loadPipeline, loadCatalogCourses]);
 
   const selectedCareer = careers.find((c) => c.slug === selectedSlug) || careers[0] || null;
+  const activeOtherCareer =
+    !isAdmin && currentUser && selectedCareer
+      ? careers.find(
+          (c) =>
+            c.id !== selectedCareer.id &&
+            c.enrollment &&
+            (c.enrollment.status === 'ACTIVE' || c.enrollment.status === 'PAUSED'),
+        ) || null
+      : null;
+
+  const loadAdminUsers = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await fetch('/api/admin/users', { credentials: 'include' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rows = Array.isArray(data?.users) ? data.users : Array.isArray(data) ? data : [];
+      setAdminUsers(
+        rows.map((u: any) => ({
+          id: String(u.id),
+          name: String(u.name || ''),
+          email: String(u.email || ''),
+          role: String(u.role || ''),
+        })),
+      );
+    } catch {
+      // Non-blocking for manual email input
+    }
+  }, [isAdmin]);
+
+  const loadCareerEnrollments = useCallback(
+    async (careerId: string) => {
+      if (!isAdmin) return;
+      setEnrollmentsLoading(true);
+      try {
+        const res = await fetch(`/api/admin/careers/${encodeURIComponent(careerId)}/enrollments`, {
+          credentials: 'include',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setCareerEnrollments(Array.isArray(data?.enrollments) ? data.enrollments : []);
+      } finally {
+        setEnrollmentsLoading(false);
+      }
+    },
+    [isAdmin],
+  );
+
+  useEffect(() => {
+    if (isAdmin && enrollmentsOpen && selectedCareer?.id) {
+      void loadCareerEnrollments(selectedCareer.id);
+      if (adminUsers.length === 0) void loadAdminUsers();
+    }
+  }, [isAdmin, enrollmentsOpen, selectedCareer?.id, adminUsers.length, loadCareerEnrollments, loadAdminUsers]);
+
+  const handleAssignEnrollment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || !selectedCareer || !assignEmail.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/careers/${encodeURIComponent(selectedCareer.id)}/enrollments`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: assignEmail.trim().toLowerCase(),
+          status: assignStatus,
+          enrollLinkedCourses: assignLinkedCourses,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || t('careers.assignError'));
+      notify(
+        t('careers.assignDone', {
+          email: data?.enrollment?.email || assignEmail.trim(),
+          courses: data?.enrolledCoursesCount ?? 0,
+        }),
+      );
+      setAssignEmail('');
+      await Promise.all([loadCareerEnrollments(selectedCareer.id), loadCareers()]);
+    } catch (err: any) {
+      notify(err?.message || t('careers.assignError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemoveEnrollment = async (row: CareerEnrollmentRow) => {
+    if (!isAdmin || !selectedCareer) return;
+    if (!window.confirm(t('careers.removeEnrollmentConfirm', { email: row.email }))) return;
+    setSaving(true);
+    try {
+      const res = await fetch(
+        `/api/admin/careers/${encodeURIComponent(selectedCareer.id)}/enrollments/${encodeURIComponent(row.userId)}`,
+        { method: 'DELETE', credentials: 'include' },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || t('careers.deleteError'));
+      await Promise.all([loadCareerEnrollments(selectedCareer.id), loadCareers()]);
+    } catch (err: any) {
+      notify(err?.message || t('careers.deleteError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleEnroll = async (career: CareerPathItem) => {
     if (!currentUser) {
@@ -376,7 +510,8 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       });
-      if (!res.ok) throw new Error(t('careers.enrollError'));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || t('careers.enrollError'));
       await loadCareers();
     } catch (err: any) {
       notify(err?.message || t('careers.enrollError'), 'error');
@@ -1091,6 +1226,11 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {t('careers.activeRoute', { percent: selectedCareer.progress.progressPercent })}
                       </span>
+                    ) : activeOtherCareer ? (
+                      <div className="max-w-xs rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                        <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{t('careers.enrollAlreadyActive', { title: activeOtherCareer.title })}</span>
+                      </div>
                     ) : (
                       <button
                         type="button"
@@ -1105,6 +1245,19 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
 
                     {isAdmin && (
                       <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setEnrollmentsOpen((prev) => !prev)}
+                          className={`cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
+                            enrollmentsOpen
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-500/20'
+                          }`}
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          {t('careers.manageEnrollmentsButton')}
+                          <span className="opacity-75">({selectedCareer.enrollmentCount})</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleOpenEditCareer(selectedCareer)}
@@ -1146,6 +1299,119 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                   </div>
                 </div>
               </div>
+
+              {isAdmin && enrollmentsOpen && (
+                <div className="rounded-2xl border border-emerald-500/35 bg-white dark:bg-slate-900/60 p-5 space-y-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
+                        <UserPlus className="w-4 h-4 text-emerald-500" />
+                        {t('careers.enrollmentsTitle')}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-white/55 mt-0.5">
+                        {t('careers.enrollmentsSubtitle')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEnrollmentsOpen(false)}
+                      className="cursor-pointer text-slate-500 hover:text-slate-800 dark:text-white/50 dark:hover:text-white"
+                      aria-label={t('careers.cancelButton')}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleAssignEnrollment} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div className="sm:col-span-6">
+                      <label className={labelClass}>{t('careers.enrollUserLabel')}</label>
+                      <input
+                        type="email"
+                        required
+                        list={`career-users-${selectedCareer.id}`}
+                        value={assignEmail}
+                        onChange={(e) => setAssignEmail(e.target.value)}
+                        placeholder={t('careers.enrollUserPlaceholder')}
+                        className={inputClass}
+                      />
+                      <datalist id={`career-users-${selectedCareer.id}`}>
+                        {adminUsers.map((u) => (
+                          <option key={u.id} value={u.email}>
+                            {u.name} ({u.role})
+                          </option>
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className={labelClass}>{t('careers.enrollStatusLabel')}</label>
+                      <select
+                        value={assignStatus}
+                        onChange={(e) => setAssignStatus(e.target.value as 'ACTIVE' | 'PAUSED' | 'COMPLETED')}
+                        className={inputClass}
+                      >
+                        <option value="ACTIVE">{t('careers.enrollmentStatuses.ACTIVE')}</option>
+                        <option value="PAUSED">{t('careers.enrollmentStatuses.PAUSED')}</option>
+                        <option value="COMPLETED">{t('careers.enrollmentStatuses.COMPLETED')}</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <button
+                        type="submit"
+                        disabled={saving || !assignEmail.trim()}
+                        className="cursor-pointer w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        {saving ? t('careers.saving') : t('careers.assignButton')}
+                      </button>
+                    </div>
+                    <label className="sm:col-span-12 inline-flex items-center gap-2 text-xs text-slate-600 dark:text-white/75 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={assignLinkedCourses}
+                        onChange={(e) => setAssignLinkedCourses(e.target.checked)}
+                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      {t('careers.enrollLinkedCoursesLabel')}
+                    </label>
+                  </form>
+
+                  <div className="border-t border-slate-200 dark:border-white/10 pt-3">
+                    {enrollmentsLoading ? (
+                      <p className="text-xs text-slate-500 dark:text-white/50">{t('careers.loading')}</p>
+                    ) : careerEnrollments.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-white/50">{t('careers.noEnrollmentsYet')}</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {careerEnrollments.map((row) => (
+                          <div
+                            key={row.id}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-slate-900 dark:text-white truncate">
+                                {row.name} <span className="text-slate-500 dark:text-white/50">({row.email})</span>
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-white/50">
+                                {row.role} · {t(`careers.enrollmentStatuses.${row.status}`)} · {row.source}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveEnrollment(row)}
+                              disabled={saving}
+                              className="cursor-pointer p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0"
+                              title={t('careers.removeEnrollment')}
+                              aria-label={t('careers.removeEnrollment')}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Hero Journey / "Estás aquí / Cuánto falta" */}
               <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/10 via-white to-emerald-500/5 dark:from-cyan-500/10 dark:via-slate-900/60 dark:to-emerald-500/10 p-5 sm:p-6 space-y-4">

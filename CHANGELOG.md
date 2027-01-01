@@ -12,6 +12,15 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.3.1] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Acceso dual al curso y ruta privados de Medicina Veterinaria (`server/privateCourses.ts`).** `AVERSON_ALLOWED_EMAILS` ahora incluye tanto `aversonjzn@gmail.com` como `averson@giantucchi.com`, matriculando a ambos en el mismo curso (`course-averson-veterinaria-unmsm-unfv`) y la misma ruta (`averson-medicina-veterinaria-unmsm-unfv`), ambos estrictamente privados (`published: false`, sin contraseñas fijas).
+- **Gestión de inscripciones y límite de ruta activa en `/careers`.** Se añade validación para impedir auto-inscripción simultánea en múltiples rutas activas/pausadas (salvo `ADMIN`), además de endpoints y UI (`CareerPathsView.tsx`, i18n en 5 idiomas) para listar y asignar inscripciones por usuario o correo.
+
 ## [2.3.0] - 2027-01-01
 
 **No migra el esquema de base de datos.**

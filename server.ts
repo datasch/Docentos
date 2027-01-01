@@ -77,13 +77,18 @@ import {
 import { organizeImportPlan } from './server/courseImportAi.js';
 import { createSetupGuard } from './server/setupGuard.js';
 import {
+  assignCareerEnrollmentSchema,
+  assignUserToCareer,
+  canSelfEnrollInCareer,
   createCareerActivitySchema,
   createCareerPathSchema,
   createCareerStageSchema,
   getCareerPathByIdOrSlug,
   getCombinedCareerPipeline,
   linkStageCourseSchema,
+  listCareerEnrollments,
   listCareerPaths,
+  removeUserFromCareer,
   syncCareerEnrollmentsFromSb,
   updateActivityProgressSchema,
   updateCareerActivitySchema,
@@ -7382,6 +7387,17 @@ app.post(
     if (!career) {
       return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
     }
+    const existingEnrollments = await prisma.userCareerEnrollment.findMany({
+      where: { userId: req.user!.id },
+      select: { careerPathId: true, status: true },
+    });
+    const rule = canSelfEnrollInCareer(existingEnrollments, career.id, req.user!.role);
+    if (!rule.allowed) {
+      return res.status(409).json({
+        error: 'Ya tienes una ruta de aprendizaje activa. Solo un administrador puede asignarte otra ruta.',
+        conflictingCareerId: rule.conflictingCareerId,
+      });
+    }
     const enrollment = await prisma.userCareerEnrollment.upsert({
       where: { userId_careerPathId: { userId: req.user!.id, careerPathId: career.id } },
       create: {
@@ -7700,6 +7716,82 @@ app.delete(
   requireRole(['ADMIN']),
   asyncRoute(async (req, res) => {
     await prisma.careerActivity.delete({ where: { id: req.params.activityId } });
+    res.json({ success: true });
+  }),
+);
+
+app.get(
+  '/api/admin/careers/:id/enrollments',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const career = await prisma.careerPath.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, slug: true, title: true },
+    });
+    if (!career) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+    const enrollments = await listCareerEnrollments(career.id);
+    res.json({ success: true, career, enrollments });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/:id/enrollments',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = assignCareerEnrollmentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const career = await prisma.careerPath.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, slug: true, title: true },
+    });
+    if (!career) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+
+    const assigned = await assignUserToCareer({
+      careerPathId: career.id,
+      userId: parsed.data.userId,
+      email: parsed.data.email,
+      status: parsed.data.status,
+      enrollLinkedCourses: parsed.data.enrollLinkedCourses,
+      assignedBy: req.user!.id,
+    });
+    if (!assigned) return res.status(404).json({ error: 'Usuario no encontrado.' });
+
+    await recordAuditEvent(req, {
+      action: 'career.admin_assign',
+      targetType: 'CareerPath',
+      targetId: career.id,
+      metadata: {
+        userId: assigned.user.id,
+        email: assigned.user.email,
+        status: parsed.data.status,
+        enrolledCoursesCount: assigned.enrolledCoursesCount,
+      },
+    });
+    res.json({
+      success: true,
+      enrollment: assigned.enrollment,
+      enrolledCoursesCount: assigned.enrolledCoursesCount,
+    });
+  }),
+);
+
+app.delete(
+  '/api/admin/careers/:id/enrollments/:userId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const removed = await removeUserFromCareer(req.params.id, req.params.userId);
+    if (!removed) return res.status(404).json({ error: 'Matrícula de carrera no encontrada.' });
+    await recordAuditEvent(req, {
+      action: 'career.admin_remove',
+      targetType: 'CareerPath',
+      targetId: req.params.id,
+      metadata: { userId: req.params.userId },
+    });
     res.json({ success: true });
   }),
 );
