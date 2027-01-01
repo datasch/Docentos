@@ -38,7 +38,8 @@
     "roles": {
       "student": "STUDENT",
       "guest": "GUEST"
-    }
+    },
+    "careers": "Careers"
   },
   "hero": {
     "welcome": "Welcome, {{name}}.",
@@ -3217,5 +3218,58 @@
   "editarVideoTitle": "Edit video {{title}}",
   "editarVideo": "Edit video",
   "enlaceOIdDeVideo": "Video link or ID (Drive / YouTube / URL)",
-  "examContinuar": "Continue"
+  "examContinuar": "Continue",
+  "careers": {
+    "badge": "Giantucchi Careers & Learning Paths",
+    "title": "Your exact path from Mentee to Collaborator",
+    "subtitle": "Each career path connects DocentOS courses, internal mentorship activities, and active nextgen.giantucchi.com openings in a clear step-by-step roadmap.",
+    "syncButton": "Sync with sb.giantucchi.com",
+    "syncDone": "Sync completed: {{mentorships}} mentorships and {{nextgen}} applications linked.",
+    "syncError": "Error syncing with sb.giantucchi.com.",
+    "loadError": "Could not load career paths.",
+    "enrollError": "Could not enroll in this path.",
+    "progressError": "Could not update activity progress.",
+    "loading": "Loading career paths...",
+    "emptyTitle": "No career paths published yet",
+    "emptyDesc": "Run the initial seed or create a career path from admin or MCP.",
+    "weeksShort": "{{count}} wk",
+    "weeksLong": "~{{count}} weeks",
+    "stagesCount": "{{count}} stages",
+    "coursesCount": "{{count}} courses",
+    "activitiesCount": "{{count}} activities",
+    "entryLabel": "Entry: {{role}}",
+    "outcomeLabel": "Outcome: {{outcome}}",
+    "activeRoute": "Active path ({{percent}}%)",
+    "startRoute": "Start this path",
+    "stageCourses": "Courses in this stage",
+    "stageActivities": "Internal activities & Giantucchi deliverables",
+    "required": "Required",
+    "optional": "Optional",
+    "markProgress": "Mark in progress",
+    "markDone": "Mark as completed",
+    "deliverableLabel": "Deliverable: {{text}}",
+    "pipelineTitle": "Combined view with sb.giantucchi.com (Mentorships + nextgen.giantucchi.com)",
+    "updatedAt": "Updated: {{date}}",
+    "activeMentees": "Active mentees",
+    "sbActivities": "SB activities",
+    "nextgenVacancies": "Nextgen openings",
+    "nextgenApps": "Nextgen applications",
+    "colCareer": "Career / Path",
+    "colArea": "Area",
+    "colSelected": "Selected",
+    "stageTypes": {
+      "ONBOARDING": "Onboarding",
+      "FORMATION": "Training",
+      "INTERNAL_PRACTICE": "Internal Practice",
+      "COLLABORATION": "Collaboration",
+      "CERTIFICATION": "Certification"
+    },
+    "activityTypes": {
+      "INTERNAL_TASK": "Internal task",
+      "SHADOWING": "Shadowing",
+      "PROJECT": "Project",
+      "ASSESSMENT": "Assessment",
+      "MENTORSHIP_CHECKIN": "Mentorship check-in"
+    }
+  }
 }

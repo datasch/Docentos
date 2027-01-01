@@ -38,7 +38,8 @@
     "roles": {
       "student": "ESTUDANTE",
       "guest": "CONVIDADO"
-    }
+    },
+    "careers": "Carreiras"
   },
   "hero": {
     "welcome": "Bem-vindo(a), {{name}}.",
@@ -3219,5 +3220,58 @@
   "editarVideoTitle": "Editar vídeo {{title}}",
   "editarVideo": "Editar vídeo",
   "enlaceOIdDeVideo": "Link ou ID do vídeo (Drive / YouTube / URL)",
-  "examContinuar": "Continuar"
+  "examContinuar": "Continuar",
+  "careers": {
+    "badge": "Carreiras e Trilhas Giantucchi",
+    "title": "Sua trilha exata de Mentee até Colaborador",
+    "subtitle": "Cada trilha conecta os cursos do DocentOS, as atividades internas de mentoria e as vagas ativas de nextgen.giantucchi.com passo a passo.",
+    "syncButton": "Sincronizar com sb.giantucchi.com",
+    "syncDone": "Sincronização concluída: {{mentorships}} mentorias e {{nextgen}} candidaturas vinculadas.",
+    "syncError": "Erro ao sincronizar com sb.giantucchi.com.",
+    "loadError": "Não foi possível carregar as trilhas.",
+    "enrollError": "Não foi possível iniciar esta trilha.",
+    "progressError": "Não foi possível atualizar o progresso.",
+    "loading": "Carregando trilhas de carreira...",
+    "emptyTitle": "Nenhuma trilha publicada ainda",
+    "emptyDesc": "Execute o seed inicial ou crie uma trilha na administração ou MCP.",
+    "weeksShort": "{{count}} sem",
+    "weeksLong": "~{{count}} semanas",
+    "stagesCount": "{{count}} etapas",
+    "coursesCount": "{{count}} cursos",
+    "activitiesCount": "{{count}} atividades",
+    "entryLabel": "Entrada: {{role}}",
+    "outcomeLabel": "Objetivo: {{outcome}}",
+    "activeRoute": "Trilha ativa ({{percent}}%)",
+    "startRoute": "Iniciar esta trilha",
+    "stageCourses": "Cursos desta etapa",
+    "stageActivities": "Atividades internas e entregas Giantucchi",
+    "required": "Obrigatório",
+    "optional": "Opcional",
+    "markProgress": "Marcar em andamento",
+    "markDone": "Marcar como concluída",
+    "deliverableLabel": "Entrega: {{text}}",
+    "pipelineTitle": "Visão combinada com sb.giantucchi.com (Mentorias + nextgen.giantucchi.com)",
+    "updatedAt": "Atualizado: {{date}}",
+    "activeMentees": "Mentees ativos",
+    "sbActivities": "Atividades SB",
+    "nextgenVacancies": "Vagas nextgen",
+    "nextgenApps": "Candidaturas nextgen",
+    "colCareer": "Carreira / Trilha",
+    "colArea": "Área",
+    "colSelected": "Selecionados",
+    "stageTypes": {
+      "ONBOARDING": "Onboarding",
+      "FORMATION": "Formação",
+      "INTERNAL_PRACTICE": "Prática Interna",
+      "COLLABORATION": "Colaboração",
+      "CERTIFICATION": "Certificação"
+    },
+    "activityTypes": {
+      "INTERNAL_TASK": "Atividade interna",
+      "SHADOWING": "Shadowing",
+      "PROJECT": "Projeto",
+      "ASSESSMENT": "Avaliação",
+      "MENTORSHIP_CHECKIN": "Sessão de mentoria"
+    }
+  }
 }

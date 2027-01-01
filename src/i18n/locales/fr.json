@@ -38,7 +38,8 @@
     "roles": {
       "student": "ÉTUDIANT",
       "guest": "INVITÉ"
-    }
+    },
+    "careers": "Carrières"
   },
   "hero": {
     "welcome": "Bienvenue, {{name}}.",
@@ -3219,5 +3220,58 @@
   "editarVideoTitle": "Modifier la vidéo {{title}}",
   "editarVideo": "Modifier la vidéo",
   "enlaceOIdDeVideo": "Lien ou ID de vidéo (Drive / YouTube / URL)",
-  "examContinuar": "Continuer"
+  "examContinuar": "Continuer",
+  "careers": {
+    "badge": "Carrières et Parcours Giantucchi",
+    "title": "Votre parcours exact de Mentee à Collaborateur",
+    "subtitle": "Chaque parcours relie les cours DocentOS, les activités internes de mentorat et les offres actives de nextgen.giantucchi.com étape par étape.",
+    "syncButton": "Synchroniser avec sb.giantucchi.com",
+    "syncDone": "Synchronisation terminée : {{mentorships}} mentorats et {{nextgen}} candidatures liés.",
+    "syncError": "Erreur lors de la synchronisation avec sb.giantucchi.com.",
+    "loadError": "Impossible de charger les parcours.",
+    "enrollError": "Impossible de s'inscrire à ce parcours.",
+    "progressError": "Impossible de mettre à jour la progression.",
+    "loading": "Chargement des parcours...",
+    "emptyTitle": "Aucun parcours publié",
+    "emptyDesc": "Exécutez le seed initial ou créez un parcours depuis l'administration ou MCP.",
+    "weeksShort": "{{count}} sem",
+    "weeksLong": "~{{count}} semaines",
+    "stagesCount": "{{count}} étapes",
+    "coursesCount": "{{count}} cours",
+    "activitiesCount": "{{count}} activités",
+    "entryLabel": "Entrée : {{role}}",
+    "outcomeLabel": "Objectif : {{outcome}}",
+    "activeRoute": "Parcours actif ({{percent}}%)",
+    "startRoute": "Démarrer ce parcours",
+    "stageCourses": "Cours de cette étape",
+    "stageActivities": "Activités internes et livrables Giantucchi",
+    "required": "Obligatoire",
+    "optional": "Optionnel",
+    "markProgress": "Marquer en cours",
+    "markDone": "Marquer comme terminée",
+    "deliverableLabel": "Livrable : {{text}}",
+    "pipelineTitle": "Vue combinée avec sb.giantucchi.com (Mentorats + nextgen.giantucchi.com)",
+    "updatedAt": "Mis à jour : {{date}}",
+    "activeMentees": "Mentees actifs",
+    "sbActivities": "Activités SB",
+    "nextgenVacancies": "Offres nextgen",
+    "nextgenApps": "Candidatures nextgen",
+    "colCareer": "Carrière / Parcours",
+    "colArea": "Domaine",
+    "colSelected": "Sélectionnés",
+    "stageTypes": {
+      "ONBOARDING": "Intégration",
+      "FORMATION": "Formation",
+      "INTERNAL_PRACTICE": "Pratique Interne",
+      "COLLABORATION": "Collaboration",
+      "CERTIFICATION": "Certification"
+    },
+    "activityTypes": {
+      "INTERNAL_TASK": "Tâche interne",
+      "SHADOWING": "Shadowing",
+      "PROJECT": "Projet",
+      "ASSESSMENT": "Évaluation",
+      "MENTORSHIP_CHECKIN": "Suivi de mentorat"
+    }
+  }
 }

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Globe,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../../i18n/languages';
@@ -26,7 +27,7 @@ import { getSeasonalTheme, SeasonalTheme } from '../../lib/seasonalTheme';
 import { avatarSrc } from '../../lib/avatar';
 import { usePlatformBrand, DEFAULT_LOGO_URL } from '../../lib/logoConfig';
 
-export type ConstellationTab = 'explore' | 'learning' | 'courses' | 'viewer' | 'mentor' | 'admin';
+export type ConstellationTab = 'explore' | 'learning' | 'courses' | 'careers' | 'viewer' | 'mentor' | 'admin';
 
 
 const ROLE_LABELS: Record<string, string> = {
@@ -187,6 +188,7 @@ export const ConstellationNavbar: React.FC<ConstellationNavbarProps> = ({
   const navItems: Array<{ tab: ConstellationTab; icon: React.ElementType; label: string; short: string; active: boolean }> = [
     { tab: 'explore', icon: Home, label: t('nav.home', 'Inicio'), short: t('nav.home', 'Inicio'), active: activeTab === 'explore' },
     { tab: 'courses', icon: BookOpen, label: t('nav.catalog', 'Catálogo'), short: t('nav.catalog', 'Catálogo'), active: activeTab === 'courses' },
+    { tab: 'careers', icon: Compass, label: t('nav.careers', 'Carreras'), short: t('nav.careers', 'Carreras'), active: activeTab === 'careers' },
     { tab: 'learning', icon: GraduationCap, label: t('nav.myLearning', 'Mi aprendizaje'), short: t('nav.myLearningShort', 'Aprendizaje'), active: activeTab === 'learning' || activeTab === 'viewer' },
     ...(isStaff ? [{ tab: 'mentor' as ConstellationTab, icon: Users, label: t('nav.mentorship', 'Mentoría'), short: t('nav.mentorship', 'Mentoría'), active: activeTab === 'mentor' }] : []),
     ...(isAdmin ? [{ tab: 'admin' as ConstellationTab, icon: Shield, label: t('nav.admin', 'Admin'), short: t('nav.admin', 'Admin'), active: activeTab === 'admin' }] : []),

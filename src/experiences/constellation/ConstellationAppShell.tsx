@@ -34,6 +34,7 @@ import { SeasonalGlobalOverlay } from '../../components/SeasonalGlobalOverlay';
 import { RouteSkeleton } from '../../components/loading/RouteSkeleton';
 
 const loadCourseOverview = () => import('../../components/CourseOverview');
+const loadCareerPaths = () => import('../../components/CareerPathsView');
 const loadConstellationCanvas = () => import('./ConstellationCanvas');
 const loadMyLearningBundle = () =>
   Promise.all([import('../../styles/my-learning.css'), import('./ConstellationMyLearning')]);
@@ -53,6 +54,9 @@ function preloadTabChunk(tab: ConstellationTab) {
 
 const CourseOverview = lazy(() =>
   loadCourseOverview().then((m) => ({ default: m.CourseOverview }))
+);
+const CareerPathsView = lazy(() =>
+  loadCareerPaths().then((m) => ({ default: m.CareerPathsView }))
 );
 const ConstellationCanvas = lazy(() =>
   loadConstellationCanvas().then((module) => ({ default: module.ConstellationCanvas }))
@@ -133,6 +137,7 @@ export const ConstellationAppShell: React.FC<ConstellationAppShellProps> = ({
     if (tab === 'admin' || tab === 'plugins') return 'admin';
     if (tab === 'mentor') return 'mentor';
     if (tab === 'courses' || tab === 'vip') return 'courses';
+    if (tab === 'careers') return 'careers';
     if (tab === 'search') return 'courses';
     if (tab === 'learning') return 'learning';
     if (tab === 'viewer') return 'viewer';
@@ -349,6 +354,7 @@ export const ConstellationAppShell: React.FC<ConstellationAppShellProps> = ({
           setConstellationTab(tab);
           if (tab === 'explore') onNavigate('landing');
           else if (tab === 'courses') onNavigate('courses');
+          else if (tab === 'careers') onNavigate('careers');
           else if (tab === 'learning') onNavigate('learning');
           else if (tab === 'mentor') onNavigate('mentor');
           else if (tab === 'admin') onNavigate('admin');
@@ -586,6 +592,20 @@ export const ConstellationAppShell: React.FC<ConstellationAppShellProps> = ({
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Vista Carreras y Rutas de Aprendizaje */}
+            {constellationTab === 'careers' && (
+              <div key="view-careers" className="w-full portal-tab-pane">
+                <CareerPathsView
+                  currentUser={currentUser}
+                  onOpenAuth={onOpenAuth}
+                  onOpenCourseById={(courseId) => {
+                    const target = localizedCourses.find((c) => c.id === courseId) || courses.find((c) => c.id === courseId);
+                    if (target) onOpenCourseOverview(target);
+                  }}
+                />
               </div>
             )}
 

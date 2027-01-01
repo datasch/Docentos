@@ -1,6 +1,19 @@
 import type { AuthenticatedUser, UserRole } from './authMiddleware.js';
+import type { PaymentStatus } from '../generated/prisma/client.js';
 import { prisma } from './prisma.js';
 import { parseVideoSource } from '../src/lib/videoParser.js';
+
+/**
+ * Criterio unico para considerar que un registro de `Payment` concede acceso
+ * pagado permanente al curso. Excluye explicitamente registros gratuitos
+ * (`amount <= 0` o `provider: 'creators_cn'`), cuyo acceso debe gobernarse
+ * unicamente por `CourseEnrollment` para que pueda revocarse o expirar.
+ */
+export const PAID_ACCESS_PAYMENT_WHERE = {
+  status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED'] as PaymentStatus[] },
+  amount: { gt: 0 },
+  provider: { not: 'creators_cn' },
+};
 
 export type CourseAccessReason =
   | 'admin'
@@ -122,7 +135,7 @@ export async function getCourseAccessDecisions(
       where: {
         userId: user.id,
         courseId: { in: pendingIds },
-        status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED'] },
+        ...PAID_ACCESS_PAYMENT_WHERE,
       },
       select: { courseId: true },
     }),
@@ -193,7 +206,7 @@ export async function getCourseAccessDecision(
       where: {
         userId: user.id,
         courseId,
-        status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED'] },
+        ...PAID_ACCESS_PAYMENT_WHERE,
       },
       select: { id: true },
     }),

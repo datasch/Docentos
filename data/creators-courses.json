@@ -1,0 +1,881 @@
+{
+  "schemaVersion": "1.0.0",
+  "program": {
+    "name": "Giantucchi Creators",
+    "backstageId": "141902",
+    "feePolicy": "0% comisión o retención al creador; TikTok paga directamente al creador según sus términos vigentes.",
+    "complianceNotice": "Contenido educativo y operativo. No constituye promesa de sueldo fijo ni garantía de ingresos. Cumplimiento estricto de políticas TikTok LIVE (+18, cero bots, cero uso indebido de marca, seguridad 2FA)."
+  },
+  "courses": [
+    {
+      "id": "course-creators-media-live",
+      "title": "Giantucchi Creators: Ruta Media & LIVE (Fundamentos TikTok LIVE)",
+      "description": "Ruta oficial de inducción y operación para creadores de contenido en vivo de Giantucchi Creators (TikTok LIVE Backstage ID 141902). Domina las reglas de cumplimiento (+18, cero bots, 0% retención), montaje técnico en formato 9:16, retención orgánica, dinámicas de sala, batallas PK y salud de cuenta.",
+      "price": 0,
+      "currency": "USD",
+      "published": true,
+      "isDemo": false,
+      "coverImage": "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?q=80&w=1200&auto=format&fit=crop",
+      "category": "Giantucchi Creators",
+      "sequentialUnlock": true,
+      "openToAllRegistered": false,
+      "modules": [
+        {
+          "id": "mod-creators-media-01",
+          "order": 1,
+          "title": "Módulo 1: Bienvenida, Reglas de la Red Oficial y Cumplimiento",
+          "description": "Fundamentos del programa Giantucchi Creators (Backstage ID 141902), transparencia de pagos 0% retención, requisitos +18, prohibición absoluta de bots y procedimiento seguro para aceptar la invitación oficial sin compartir contraseñas.",
+          "videos": [
+            {
+              "id": "vid-creators-media-01-01",
+              "driveFileId": "creators-media-m1-l1",
+              "order": 1,
+              "title": "1.1 Bienvenida a Giantucchi Creators y modelo transparente (0% retención)",
+              "description": "Cómo funciona una red oficial de creadores en TikTok LIVE Backstage: acompañamiento formativo y técnico, 0% comisión o retención sobre tus recompensas (TikTok paga directo a tu cuenta) y aclaración sobre métricas reales sin promesas de sueldo fijo.",
+              "duration": "07:30",
+              "mediaDurationSeconds": 450,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l1-bienvenida-red-oficial",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l1-bienvenida-red-oficial#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-01-02",
+              "driveFileId": "creators-media-m1-l2",
+              "order": 2,
+              "title": "1.2 Cumplimiento obligatorio: mayoría de edad (+18) y tolerancia cero a bots",
+              "description": "Requisitos legales y de plataforma para transmitir en vivo: verificación +18, prohibición estricta de granjas de vistas, bots de interacción o tráfico artificial y consecuencias sobre la permanencia en la red.",
+              "duration": "08:45",
+              "mediaDurationSeconds": 525,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l2-cumplimiento-18-cero-bots",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l2-cumplimiento-18-cero-bots#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-01-03",
+              "driveFileId": "creators-media-m1-l3",
+              "order": 3,
+              "title": "1.3 Cómo aceptar la invitación oficial en TikTok sin entregar contraseñas",
+              "description": "Paso a paso dentro de la app oficial de TikTok para validar la invitación de Giantucchi Creators (Backstage ID 141902). Regla de oro de seguridad: nunca entregues contraseñas, códigos SMS ni accesos 2FA a nadie.",
+              "duration": "06:20",
+              "mediaDurationSeconds": 380,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l3-aceptar-invitacion-segura",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m1-l3-aceptar-invitacion-segura#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-media-01-01",
+              "videoId": "vid-creators-media-01-01",
+              "order": 1,
+              "title": "Guía de Bienvenida y Transparencia Giantucchi Creators",
+              "description": "Resumen del alcance de la red, política de 0% retención y canales oficiales de soporte.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m1-welcome",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/guia-bienvenida-transparencia",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-media-01-02",
+              "videoId": "vid-creators-media-01-03",
+              "order": 2,
+              "title": "Checklist de Aceptación Segura de Invitación Backstage (ID 141902)",
+              "description": "Lista verificable paso a paso para vincular tu cuenta desde la app oficial sin exponer credenciales.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m1-invite",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/checklist-invitacion-backstage",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-media-m1-1",
+                "text": "¿Cómo se gestionan los pagos de tus transmisiones al formar parte de Giantucchi Creators?",
+                "options": [
+                  "TikTok paga directamente al creador con 0% de comisión o retención por parte de Giantucchi Creators",
+                  "Giantucchi Creators retiene el 30% de cada transmisión y paga un sueldo fijo mensual",
+                  "El creador debe transferir sus diamantes a una cuenta intermediaria antes de retirar",
+                  "Se cobra una suscripción mensual obligatoria para mantener la invitación activa"
+                ],
+                "correctIndex": 0,
+                "explanation": "Giantucchi Creators aplica 0% comisión ni retención al creador: TikTok liquida directamente al creador según sus políticas vigentes y no existe promesa de sueldo fijo."
+              },
+              {
+                "id": "q-media-m1-2",
+                "text": "¿Qué debes hacer si alguien que dice ser manager te pide tu contraseña o código 2FA para activar la invitación?",
+                "options": [
+                  "Compartirlo por mensaje privado solo durante 5 minutos",
+                  "Rechazar la solicitud de inmediato y reportarla: la invitación oficial se acepta solo desde la app de TikTok sin entregar contraseñas",
+                  "Enviar únicamente el código SMS para agilizar el trámite",
+                  "Crear una contraseña temporal y pasarla por WhatsApp"
+                ],
+                "correctIndex": 1,
+                "explanation": "Nunca se solicitan contraseñas ni códigos 2FA. Toda vinculación con Backstage ID 141902 ocurre exclusivamente dentro de la notificación oficial de TikTok."
+              },
+              {
+                "id": "q-media-m1-3",
+                "text": "¿Cuál es la política respecto a la edad mínima y el uso de bots o tráfico artificial en LIVE?",
+                "options": [
+                  "Se permiten bots de espectadores durante la primera semana para despegar",
+                  "Basta con tener 16 años si el tutor firma una carta simple",
+                  "Es obligatorio ser mayor de 18 años y existe tolerancia cero a bots o interacción artificial",
+                  "Los bots están permitidos siempre que no escriban en el chat"
+                ],
+                "correctIndex": 2,
+                "explanation": "TikTok LIVE y Giantucchi Creators exigen mayoría de edad (+18) y prohíben estrictamente cualquier bot, granja de vistas o tráfico manipulado."
+              }
+            ]
+          }
+        },
+        {
+          "id": "mod-creators-media-02",
+          "order": 2,
+          "title": "Módulo 2: Setup Técnico de Transmisión",
+          "description": "Configuración práctica desde móvil o escritorio para lograr imagen nítida en formato 9:16, audio limpio sin eco, iluminación frontal equilibrada y títulos con gancho visual claro.",
+          "videos": [
+            {
+              "id": "vid-creators-media-02-01",
+              "driveFileId": "creators-media-m2-l1",
+              "order": 1,
+              "title": "2.1 Encuadre vertical 9:16, altura de cámara y composición de fondo",
+              "description": "Regla de tercios en formato vertical 9:16, zona segura libre de comentarios y botones de interfaz, limpieza visual del fondo y estabilidad de trípode.",
+              "duration": "09:10",
+              "mediaDurationSeconds": 550,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l1-encuadre-9-16",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l1-encuadre-9-16#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-02-02",
+              "driveFileId": "creators-media-m2-l2",
+              "order": 2,
+              "title": "2.2 Audio limpio e iluminación frontal sin saturación",
+              "description": "Selección y distancia de micrófono (solapa, condensador o dinámico), control de eco ambiental, ubicación de luz principal frontal a 45 grados y balance de exposición.",
+              "duration": "10:00",
+              "mediaDurationSeconds": 600,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l2-audio-iluminacion-frontal",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l2-audio-iluminacion-frontal#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-02-03",
+              "driveFileId": "creators-media-m2-l3",
+              "order": 3,
+              "title": "2.3 Título de sala, portada y gancho visual en el feed",
+              "description": "Cómo redactar títulos claros y honestos que detengan el scroll en el feed LIVE sin recurrir a clickbait engañoso ni infringir normas de comunidad.",
+              "duration": "07:40",
+              "mediaDurationSeconds": 460,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l3-titulo-gancho-visual",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m2-l3-titulo-gancho-visual#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-media-02-01",
+              "videoId": "vid-creators-media-02-01",
+              "order": 1,
+              "title": "Plantilla de Zonas Seguras 9:16 para TikTok LIVE",
+              "description": "Referencia visual de márgenes superiores e inferiores ocupados por el chat y controles en pantalla.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m2-safezones",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/plantilla-zonas-seguras-9-16",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-media-02-02",
+              "videoId": "vid-creators-media-02-02",
+              "order": 2,
+              "title": "Checklist Pre-LIVE de Audio, Luz y Conexión (5 minutos)",
+              "description": "Verificación rápida antes de presionar 'Emitir LIVE' para evitar fallos técnicos al iniciar.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m2-prelive",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/checklist-pre-live-tecnico",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-media-m2-1",
+                "text": "¿Dónde debe ubicarse tu luz principal para una transmisión vertical 9:16 limpia y profesional?",
+                "options": [
+                  "Detrás de tu espalda apuntando directo al lente de la cámara",
+                  "Frente a ti (idealmente ligeramente elevada o a 45 grados) iluminando el rostro de forma uniforme",
+                  "En el suelo apuntando hacia el techo para crear sombras marcadas",
+                  "Apagada, confiando únicamente en el brillo del monitor"
+                ],
+                "correctIndex": 1,
+                "explanation": "La iluminación frontal equilibrada evita siluetas oscuras (contraluz), reduce ruido digital en la cámara y mejora la retención desde el primer segundo."
+              },
+              {
+                "id": "q-media-m2-2",
+                "text": "¿Por qué es clave respetar las zonas seguras del encuadre 9:16?",
+                "options": [
+                  "Para que tu rostro y elementos clave no queden tapados por el chat, los botones inferiores ni la cabecera de la sala",
+                  "Porque la cámara solo graba en formato horizontal 16:9",
+                  "Para ocultar por completo el título de la transmisión",
+                  "No afecta la experiencia porque el chat se muestra fuera de la pantalla"
+                ],
+                "correctIndex": 0,
+                "explanation": "El tercio inferior y los bordes derechos concentran el chat y los controles de interacción; mantener el rostro en el tercio superior-central garantiza claridad visual."
+              },
+              {
+                "id": "q-media-m2-3",
+                "text": "¿Qué caracteriza a un buen título y gancho visual para tu sala LIVE?",
+                "options": [
+                  "Prometer premios en efectivo garantizados aunque no existan",
+                  "Dejar el título vacío para generar misterio",
+                  "Ser claro, concreto sobre la temática real del vivo y acompañado de un encuadre limpio y atractivo",
+                  "Usar únicamente símbolos repetidos en mayúsculas"
+                ],
+                "correctIndex": 2,
+                "explanation": "Un título honesto y específico atrae audiencia realmente interesada en tu temática, mejora el tiempo de permanencia y cumple las normas de integridad."
+              }
+            ]
+          }
+        },
+        {
+          "id": "mod-creators-media-03",
+          "order": 3,
+          "title": "Módulo 3: Retención, Dinámicas en Vivo y Calendario de Arranque",
+          "description": "Estructura de los primeros 3 minutos, dinámicas orgánicas de conversación, metas de sala y planificación sugerida de 10–15 días válidos y 20–30 horas mensuales para construir hábito con la audiencia.",
+          "videos": [
+            {
+              "id": "vid-creators-media-03-01",
+              "driveFileId": "creators-media-m3-l1",
+              "order": 1,
+              "title": "3.1 Los primeros 3 minutos: ritmo de entrada y bienvenida activa",
+              "description": "Cómo romper el silencio inicial incluso con pocos espectadores, recapitular el tema cada pocos minutos para recién llegados y sostener la energía sin forzar.",
+              "duration": "09:30",
+              "mediaDurationSeconds": 570,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l1-primeros-3-minutos",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l1-primeros-3-minutos#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-03-02",
+              "driveFileId": "creators-media-m3-l2",
+              "order": 2,
+              "title": "3.2 Dinámicas de participación orgánica y metas de sala",
+              "description": "Preguntas abiertas, bloques temáticos de 15 minutos, encuestas y metas participativas claras que fomentan comunidad real sin presionar ni prometer resultados externos.",
+              "duration": "10:15",
+              "mediaDurationSeconds": 615,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l2-dinamicas-metas-sala",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l2-dinamicas-metas-sala#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-03-03",
+              "driveFileId": "creators-media-m3-l3",
+              "order": 3,
+              "title": "3.3 Calendario de arranque: rutina sugerida de 10–15 días válidos y 20–30 h/mes",
+              "description": "Cómo organizar horarios consistentes (sesiones válidas sostenidas, 10–15 días válidos y 20–30 horas mensuales sugeridas) para entrenar a tu comunidad y al algoritmo de recomendación.",
+              "duration": "08:20",
+              "mediaDurationSeconds": 500,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l3-calendario-arranque",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m3-l3-calendario-arranque#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-media-03-01",
+              "videoId": "vid-creators-media-03-01",
+              "order": 1,
+              "title": "Guion de Estructura por Bloques para LIVE de 60–90 Minutos",
+              "description": "Plantilla editable con apertura, bloques interactivos, recapitulaciones y cierre.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m3-runsheet",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/guion-bloques-live",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-media-03-02",
+              "videoId": "vid-creators-media-03-03",
+              "order": 2,
+              "title": "Plantilla de Calendario Mensual (10–15 Días Válidos / 20–30 h Sugeridas)",
+              "description": "Planificador semanal para fijar días, horarios estables y temáticas de cada transmisión.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m3-calendar",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/calendario-arranque-mensual",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-media-m3-1",
+                "text": "¿Qué estrategia ayuda más a retener a quienes entran durante los primeros 3 minutos de tu LIVE?",
+                "options": [
+                  "Quedarse en silencio mirando la pantalla hasta que haya 50 personas conectadas",
+                  "Iniciar hablando con energía sobre la temática, saludar por nombre y recapitular el tema cada pocos minutos",
+                  "Cortar la transmisión y reiniciar cada 2 minutos si no hay comentarios",
+                  "Leer el teléfono en silencio mientras suena música de fondo"
+                ],
+                "correctIndex": 1,
+                "explanation": "La audiencia que llega desde el feed decide en segundos si se queda; hablar desde el inicio y dar contexto periódico multiplica la retención."
+              },
+              {
+                "id": "q-media-m3-2",
+                "text": "¿Cuál es la cadencia mensual sugerida como referencia operativa de arranque para construir hábito con tu comunidad?",
+                "options": [
+                  "1 transmisión de 10 minutos al mes",
+                  "Transmitir 12 horas seguidas un solo día y desaparecer 29 días",
+                  "Una rutina constante de 10 a 15 días válidos y 20 a 30 horas mensuales sugeridas",
+                  "Solo transmitir cuando haya un evento viral imprevisto"
+                ],
+                "correctIndex": 2,
+                "explanation": "La constancia de 10–15 días válidos y 20–30 horas mensuales sugeridas ayuda a crear hábito en la audiencia y aporta datos suficientes para optimizar tus directos."
+              },
+              {
+                "id": "q-media-m3-3",
+                "text": "¿Para qué sirven los bloques temáticos y metas de sala durante un directo?",
+                "options": [
+                  "Para dar ritmo, invitar a la participación orgánica y mantener clara la razón por la que la audiencia está conectada",
+                  "Para garantizar un ingreso fijo independiente de la audiencia",
+                  "Para evitar leer el chat durante toda la sesión",
+                  "Para reemplazar las normas de la comunidad"
+                ],
+                "correctIndex": 0,
+                "explanation": "Los bloques y metas participativas dan estructura al vivo y estimulan conversación genuina con la comunidad."
+              }
+            ]
+          }
+        },
+        {
+          "id": "mod-creators-media-04",
+          "order": 4,
+          "title": "Módulo 4: Batallas PK, Comunidad y Salud de Cuenta",
+          "description": "Cómo participar en batallas PK constructivas, gestionar comunidad sana, prevenir infracciones y suspensiones de 7 días o más, y protocolo de reporte de incidentes.",
+          "videos": [
+            {
+              "id": "vid-creators-media-04-01",
+              "driveFileId": "creators-media-m4-l1",
+              "order": 1,
+              "title": "4.1 Batallas PK colaborativas: etiqueta, ritmo y respeto mutuo",
+              "description": "Cómo coordinar PKs entretenidas con creadores afines, reglas de respeto al contrincante, retos sanos permitidos y cómo convertir visitantes del PK en seguidores recurrentes.",
+              "duration": "08:50",
+              "mediaDurationSeconds": 530,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l1-batallas-pk-colaborativas",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l1-batallas-pk-colaborativas#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-04-02",
+              "driveFileId": "creators-media-m4-l2",
+              "order": 2,
+              "title": "4.2 Prevención de infracciones y suspensiones ≥7 días",
+              "description": "Principales detonantes de alertas y suspensiones graves (≥7 días): contenido peligroso, menores en pantalla, conducción distraída, lenguaje de odio, propiedad intelectual y prácticas comerciales prohibidas.",
+              "duration": "10:40",
+              "mediaDurationSeconds": 640,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l2-prevencion-infracciones-7-dias",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l2-prevencion-infracciones-7-dias#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-media-04-03",
+              "driveFileId": "creators-media-m4-l3",
+              "order": 3,
+              "title": "4.3 Protocolo de incidentes, apelaciones y soporte con la red",
+              "description": "Qué evidencias recopilar ante una alerta o restricción (capturas con fecha/hora, motivo exacto), cómo apelar correctamente dentro de TikTok y cuándo escalar al equipo de soporte de Giantucchi Creators.",
+              "duration": "07:15",
+              "mediaDurationSeconds": 435,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l3-protocolo-incidentes-soporte",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/media-live/m4-l3-protocolo-incidentes-soporte#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-media-04-01",
+              "videoId": "vid-creators-media-04-02",
+              "order": 1,
+              "title": "Matriz de Riesgos y Prevención de Suspensiones ≥7 Días",
+              "description": "Guía rápida de conductas prohibidas, zonas grises frecuentes y acciones preventivas en directo.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m4-risks",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/matriz-prevencion-infracciones",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-media-04-02",
+              "videoId": "vid-creators-media-04-03",
+              "order": 2,
+              "title": "Formato de Reporte de Incidentes y Apelaciones LIVE",
+              "description": "Checklist de datos exactos a documentar antes de contactar a soporte o enviar una apelación.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-media-m4-incident",
+              "privateUrl": "https://creators.giantucchi.com/resources/media-live/formato-reporte-incidentes",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-media-m4-1",
+                "text": "¿Cuál es la regla principal al acordar retos o dinámicas durante una batalla PK?",
+                "options": [
+                  "Elegir retos extremos o humillantes para generar polémica rápida",
+                  "Mantener dinámicas respetuosas, seguras y 100% conformes a las Normas de la Comunidad",
+                  "Insultar al otro creador para provocar reacciones en el chat",
+                  "Ignorar las alertas de moderación mientras dure el contador"
+                ],
+                "correctIndex": 1,
+                "explanation": "Los retos peligrosos, ofensivos o de acoso generan infracciones inmediatas y dañan la salud de ambas cuentas."
+              },
+              {
+                "id": "q-media-m4-2",
+                "text": "¿Por qué es crítico prevenir infracciones que deriven en suspensiones de 7 días o más?",
+                "options": [
+                  "Porque impactan la salud y visibilidad de la cuenta, interrumpen tu calendario activo y pueden afectar la continuidad en el programa",
+                  "Porque únicamente cambian el color del botón de LIVE",
+                  "No tienen impacto si abres una cuenta secundaria ese mismo día",
+                  "Solo aplican a creadores con más de un millón de seguidores"
+                ],
+                "correctIndex": 0,
+                "explanation": "Las suspensiones ≥7 días deterioran la salud de cuenta, cortan la distribución orgánica y representan un riesgo serio de cumplimiento."
+              },
+              {
+                "id": "q-media-m4-3",
+                "text": "Si recibes una advertencia o restricción en LIVE que consideras errónea, ¿cuál es el procedimiento adecuado?",
+                "options": [
+                  "Transmitir de inmediato desde otra cuenta para evadir la sanción",
+                  "Borrar la app de TikTok y reinstalarla",
+                  "Documentar fecha, hora y captura exacta de la notificación, revisar qué ocurrió, apelar por la vía oficial y reportar al canal de soporte",
+                  "Publicar datos privados de los espectadores que reportaron la sala"
+                ],
+                "correctIndex": 2,
+                "explanation": "Evadir sanciones con otra cuenta agrava la infracción; documentar evidencia y seguir el canal oficial de apelación y soporte protege tu cuenta."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "course-creators-tech-builders",
+      "title": "Giantucchi Creators: Ruta Tech & Builders (OBS, LIVE Studio y Producción)",
+      "description": "Ruta técnica especializada para creadores y builders de Giantucchi Creators (TikTok LIVE Backstage ID 141902). Aprende arquitectura de transmisión con TikTok LIVE Studio y OBS, audio multicanal, identidad visual conforme a marca, moderación anti-spam, seguridad 2FA, privacidad DPA y analítica de retención.",
+      "price": 0,
+      "currency": "USD",
+      "published": true,
+      "isDemo": false,
+      "coverImage": "https://images.unsplash.com/photo-1587620962725-abab7fe55159?q=80&w=1200&auto=format&fit=crop",
+      "category": "Giantucchi Creators",
+      "sequentialUnlock": true,
+      "openToAllRegistered": false,
+      "modules": [
+        {
+          "id": "mod-creators-tech-01",
+          "order": 1,
+          "title": "Módulo 1: Arquitectura de Transmisión Profesional",
+          "description": "Diseño técnico de escenas en TikTok LIVE Studio y OBS, enrutamiento de audio multicanal con filtros limpios y configuración de bitrate estable para cero caídas.",
+          "videos": [
+            {
+              "id": "vid-creators-tech-01-01",
+              "driveFileId": "creators-tech-m1-l1",
+              "order": 1,
+              "title": "1.1 TikTok LIVE Studio vs OBS: arquitectura de escenas y resolución",
+              "description": "Cuándo usar TikTok LIVE Studio nativo, cómo integrar cámara virtual desde OBS para producción avanzada y estructura limpia de escenas (Inicio, Principal, Demo/Pantalla, Pausa).",
+              "duration": "11:00",
+              "mediaDurationSeconds": 660,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l1-live-studio-vs-obs",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l1-live-studio-vs-obs#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-01-02",
+              "driveFileId": "creators-tech-m1-l2",
+              "order": 2,
+              "title": "1.2 Audio multicanal: filtros de voz, reducción de ruido y mezcla segura",
+              "description": "Separación de pistas (micrófono, escritorio, alertas, música libre de derechos), cadena básica de filtros (puerta de ruido, compresor, limitador) y prevención de saturación o copyright.",
+              "duration": "10:25",
+              "mediaDurationSeconds": 625,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l2-audio-multicanal-filtros",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l2-audio-multicanal-filtros#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-01-03",
+              "driveFileId": "creators-tech-m1-l3",
+              "order": 3,
+              "title": "1.3 Bitrate estable, codificador (NVENC/x264) y red cableada",
+              "description": "Cálculo de bitrate según velocidad real de subida, configuración de keyframe interval (2s), uso de Ethernet frente a Wi-Fi y diagnóstico rápido de fotogramas perdidos.",
+              "duration": "09:15",
+              "mediaDurationSeconds": 555,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l3-bitrate-codificador-red",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m1-l3-bitrate-codificador-red#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-tech-01-01",
+              "videoId": "vid-creators-tech-01-01",
+              "order": 1,
+              "title": "Mapa de Escenas Base para OBS y TikTok LIVE Studio",
+              "description": "Arquitectura recomendada de 4 escenas y atajos de teclado para transiciones limpias.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m1-scenes",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/mapa-escenas-obs-live-studio",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-tech-01-02",
+              "videoId": "vid-creators-tech-01-03",
+              "order": 2,
+              "title": "Tabla de Bitrate, FPS y Diagnóstico de Red",
+              "description": "Valores de referencia según ancho de banda de subida y checklist para cero dropped frames.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m1-bitrate",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/tabla-bitrate-estabilidad",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-tech-m1-1",
+                "text": "¿Cuál es la principal ventaja de aplicar un limitador y una puerta de ruido en la pista del micrófono?",
+                "options": [
+                  "Aumentar artificialmente el número de espectadores",
+                  "Reducir ruido de fondo cuando no hablas y evitar distorsión (clipping) si subes la voz",
+                  "Reemplazar la necesidad de usar micrófono",
+                  "Desactivar la detección de derechos de autor en música comercial"
+                ],
+                "correctIndex": 1,
+                "explanation": "La puerta de ruido limpia silencios y el limitador protege los picos de audio para mantener una escucha cómoda y profesional."
+              },
+              {
+                "id": "q-tech-m1-2",
+                "text": "¿Qué práctica reduce drásticamente los fotogramas perdidos (dropped frames) por red durante un LIVE?",
+                "options": [
+                  "Configurar el bitrate al 100% de la velocidad máxima de subida por Wi-Fi",
+                  "Usar conexión Ethernet cableada y fijar un bitrate con margen de seguridad respecto a tu subida estable",
+                  "Abrir múltiples descargas pesadas en paralelo mientras transmites",
+                  "Subir la resolución a 4K sin probar el codificador"
+                ],
+                "correctIndex": 1,
+                "explanation": "Ethernet elimina interferencias inalámbricas y dejar margen de subida (p.ej. 30–40%) evita cortes cuando hay micro-fluctuaciones del ISP."
+              },
+              {
+                "id": "q-tech-m1-3",
+                "text": "¿Por qué conviene tener una escena de 'Pausa / Volvemos enseguida' preparada en OBS o LIVE Studio?",
+                "options": [
+                  "Para ocultar tu pantalla y silenciar el micrófono con un clic si ocurre un imprevisto técnico o privado",
+                  "Para dejar el directo transmitiendo una imagen fija durante 6 horas sin presencia",
+                  "Porque OBS no permite transmitir con menos de 10 escenas",
+                  "Para evitar usar cámara durante toda la transmisión"
+                ],
+                "correctIndex": 0,
+                "explanation": "Una escena de pausa breve protege tu privacidad y mantiene profesionalismo ante imprevistos puntuales, recordando siempre no dejar el LIVE desatendido."
+              }
+            ]
+          }
+        },
+        {
+          "id": "mod-creators-tech-02",
+          "order": 2,
+          "title": "Módulo 2: Identidad Visual y Cumplimiento de Marca",
+          "description": "Diseño de overlays propios sin uso indebido de logos oficiales de TikTok ni marcas de terceros, y configuración de moderación de chat con filtros anti-spam y anti-bots.",
+          "videos": [
+            {
+              "id": "vid-creators-tech-02-01",
+              "driveFileId": "creators-tech-m2-l1",
+              "order": 1,
+              "title": "2.1 Overlays propios y respeto estricto de marcas registradas",
+              "description": "Cómo diseñar marcos, banners e identidad visual 100% propia sin insertar logos oficiales de TikTok, insignias falsas de verificación ni assets protegidos sin licencia.",
+              "duration": "08:40",
+              "mediaDurationSeconds": 520,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l1-overlays-cumplimiento-marca",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l1-overlays-cumplimiento-marca#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-02-02",
+              "driveFileId": "creators-tech-m2-l2",
+              "order": 2,
+              "title": "2.2 Moderación de chat, filtros de palabras y rol de moderadores",
+              "description": "Configuración de listas de palabras bloqueadas, silenciamiento temporal, criterios claros para tus moderadores humanos y cómo mantener una conversación técnica respetuosa.",
+              "duration": "09:20",
+              "mediaDurationSeconds": 560,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l2-moderacion-chat",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l2-moderacion-chat#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-02-03",
+              "driveFileId": "creators-tech-m2-l3",
+              "order": 3,
+              "title": "2.3 Defensa anti-spam y prevención de cuentas bot en tu sala",
+              "description": "Cómo detectar spam repetitivo, enlaces maliciosos o estafas en el chat y bloquearlos de raíz manteniendo un entorno seguro y 100% orgánico.",
+              "duration": "07:50",
+              "mediaDurationSeconds": 470,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l3-defensa-anti-spam",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m2-l3-defensa-anti-spam#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-tech-02-01",
+              "videoId": "vid-creators-tech-02-01",
+              "order": 1,
+              "title": "Guía de Cumplimiento de Marca para Overlays y Gráficos",
+              "description": "Qué sí y qué no puedes incluir en tus overlays, miniaturas y descripciones para cumplir el contrato de Backstage.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m2-brand",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/guia-cumplimiento-marca-overlays",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-tech-02-02",
+              "videoId": "vid-creators-tech-02-02",
+              "order": 2,
+              "title": "Manual Rápido para Moderadores de Sala y Filtros Anti-Spam",
+              "description": "Reglas base de moderación y plantilla de palabras bloqueadas contra spam y estafas.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m2-mod",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/manual-moderadores-anti-spam",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-tech-m2-1",
+                "text": "¿Puedes colocar el logotipo oficial de TikTok o una insignia falsa de 'Oficial' dentro de tu overlay personalizado?",
+                "options": [
+                  "Sí, siempre que esté en la esquina superior derecha",
+                  "No, está prohibido el uso indebido de marcas registradas de TikTok o elementos que simulen estatus oficial no otorgado",
+                  "Sí, si el overlay está hecho en OBS",
+                  "Solo durante batallas PK"
+                ],
+                "correctIndex": 1,
+                "explanation": "Tus overlays deben usar únicamente tu propia identidad visual y recursos con licencia; el uso indebido de la marca TikTok incumple las políticas."
+              },
+              {
+                "id": "q-tech-m2-2",
+                "text": "¿Qué medida técnica ayuda a reducir spam y comentarios ofensivos antes de que saturen tu chat?",
+                "options": [
+                  "Desactivar la moderación para que el chat se autorregule",
+                  "Configurar filtros de palabras clave bloqueadas y asignar moderadores de confianza con criterios claros",
+                  "Responder públicamente a cada cuenta spam leyendo sus enlaces",
+                  "Comprar cuentas bot para tapar el spam"
+                ],
+                "correctIndex": 1,
+                "explanation": "Los filtros preventivos junto con moderadores capacitados protegen el ambiente de la sala y evitan distracciones en vivo."
+              },
+              {
+                "id": "q-tech-m2-3",
+                "text": "Si detectas un comentario promocionando bots de seguidores o enlaces sospechosos en tu sala, ¿qué debes hacer?",
+                "options": [
+                  "Fijar el comentario para preguntar si funciona",
+                  "Ignorarlo mientras no insulte a nadie",
+                  "Silenciar/bloquear la cuenta y reportarla para proteger a tu comunidad",
+                  "Probar el enlace en vivo compartiendo pantalla"
+                ],
+                "correctIndex": 2,
+                "explanation": "Bloquear y reportar cuentas de spam o bots protege a tus espectadores de estafas y preserva la integridad de tu sala."
+              }
+            ]
+          }
+        },
+        {
+          "id": "mod-creators-tech-03",
+          "order": 3,
+          "title": "Módulo 3: Seguridad, Privacidad DPA y Analítica de Retención",
+          "description": "Protección obligatoria de cuentas con 2FA, higiene de datos personales (DPA) al compartir pantalla y lectura semanal de métricas para mejora continua.",
+          "videos": [
+            {
+              "id": "vid-creators-tech-03-01",
+              "driveFileId": "creators-tech-m3-l1",
+              "order": 1,
+              "title": "3.1 Seguridad de cuenta: 2FA obligatorio y gestión segura de credenciales",
+              "description": "Activación de verificación en dos pasos (app autenticadora), contraseñas únicas, detección de phishing y regla absoluta de nunca compartir credenciales ni tokens.",
+              "duration": "08:15",
+              "mediaDurationSeconds": 495,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l1-seguridad-2fa-credenciales",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l1-seguridad-2fa-credenciales#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-03-02",
+              "driveFileId": "creators-tech-m3-l2",
+              "order": 2,
+              "title": "3.2 Privacidad y protección de datos (DPA) al compartir pantalla",
+              "description": "Cómo evitar filtrar correos, teléfonos, claves API, notificaciones privadas o datos personales de terceros (DPA) cuando transmites código, demos o escritorios en vivo.",
+              "duration": "09:45",
+              "mediaDurationSeconds": 585,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l2-privacidad-dpa-pantalla",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l2-privacidad-dpa-pantalla#preview",
+              "isLive": false
+            },
+            {
+              "id": "vid-creators-tech-03-03",
+              "driveFileId": "creators-tech-m3-l3",
+              "order": 3,
+              "title": "3.3 Analítica semanal de retención e iteración basada en datos",
+              "description": "Interpretación práctica de duración media de visualización, picos de abandono, tasa de nuevos seguidores por hora y ciclos semanales de mejora sin depender de mitos.",
+              "duration": "10:10",
+              "mediaDurationSeconds": 610,
+              "mediaDurationSource": "PLAYER_STAFF",
+              "mimeType": "video/mp4",
+              "source": "EXTERNAL_URL",
+              "embedUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l3-analitica-retencion-semanal",
+              "previewUrl": "https://creators.giantucchi.com/onboarding/tech-builders/m3-l3-analitica-retencion-semanal#preview",
+              "isLive": false
+            }
+          ],
+          "resources": [
+            {
+              "id": "res-creators-tech-03-01",
+              "videoId": "vid-creators-tech-03-02",
+              "order": 1,
+              "title": "Checklist de Privacidad DPA y Modo No Molestar antes de Compartir Pantalla",
+              "description": "Verificación de perfiles de navegador limpios, variables .env ocultas y notificaciones desactivadas.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m3-dpa",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/checklist-privacidad-dpa",
+              "mimeType": "text/html"
+            },
+            {
+              "id": "res-creators-tech-03-02",
+              "videoId": "vid-creators-tech-03-03",
+              "order": 2,
+              "title": "Bitácora Semanal de Métricas y Retención LIVE",
+              "description": "Plantilla para registrar duración media, horario, temática y aprendizajes de cada semana.",
+              "kind": "LINK",
+              "source": "EXTERNAL_URL",
+              "externalFileId": "guide-creators-tech-m3-analytics",
+              "privateUrl": "https://creators.giantucchi.com/resources/tech-builders/bitacora-metricas-retencion",
+              "mimeType": "text/html"
+            }
+          ],
+          "quiz": {
+            "passingScore": 80,
+            "questions": [
+              {
+                "id": "q-tech-m3-1",
+                "text": "¿Qué configuración de seguridad es obligatoria para proteger tu cuenta de creador frente a accesos no autorizados?",
+                "options": [
+                  "Usar la misma contraseña fácil de recordar en todas las redes",
+                  "Activar autenticación en dos pasos (2FA), usar contraseña única y jamás compartir credenciales ni códigos",
+                  "Guardar la contraseña en un archivo visible en el escritorio",
+                  "Compartir el acceso con el equipo técnico para ahorrar tiempo"
+                ],
+                "correctIndex": 1,
+                "explanation": "El 2FA con contraseña única y la regla de nunca compartir credenciales son la barrera esencial contra secuestros de cuenta."
+              },
+              {
+                "id": "q-tech-m3-2",
+                "text": "Antes de compartir tu pantalla en un LIVE técnico, ¿qué práctica cumple con protección de datos (DPA) y seguridad operativa?",
+                "options": [
+                  "Capturar todo el monitor completo con el correo abierto y notificaciones activas",
+                  "Usar un perfil de navegador limpio, activar 'No molestar', capturar solo la ventana necesaria y mantener ocultos archivos .env o datos personales de terceros",
+                  "Mostrar archivos de clientes reales para que el ejemplo sea más creíble",
+                  "Confiar en que nadie tomará capturas de pantalla"
+                ],
+                "correctIndex": 1,
+                "explanation": "Aislar la ventana compartida y ocultar secretos o datos personales previene incidentes de privacidad (DPA) y exposición de claves."
+              },
+              {
+                "id": "q-tech-m3-3",
+                "text": "¿Cómo se debe usar la analítica semanal de tus transmisiones para mejorar resultados de forma sostenible?",
+                "options": [
+                  "Revisar únicamente el pico máximo momentáneo e ignorar la duración media",
+                  "Analizar duración media de permanencia, horarios con mejor respuesta y temáticas que generan conversación para iterar cada semana",
+                  "Cambiar completamente de temática cada 10 minutos sin registrar nada",
+                  "Asumir que los resultados dependen de un sueldo garantizado y no de la calidad del contenido"
+                ],
+                "correctIndex": 1,
+                "explanation": "Medir retención media, horarios y respuesta orgánica permite tomar decisiones basadas en evidencia real."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

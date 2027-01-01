@@ -156,9 +156,11 @@ model User {
   assignedCourses     CourseMentor[]       @relation("AssignedCourseMentors")
   videoWatches        VideoWatch[]
   notifications       Notification[]
-  moderationReceived  ModerationEvent[]   @relation("ModerationTarget")
-  moderationPerformed ModerationEvent[]   @relation("ModerationActor")
-  createdAt           DateTime             @default(now())
+  moderationReceived         ModerationEvent[]          @relation("ModerationTarget")
+  moderationPerformed        ModerationEvent[]          @relation("ModerationActor")
+  careerEnrollments          UserCareerEnrollment[]
+  careerActivityCompletions  CareerActivityCompletion[]
+  createdAt                  DateTime                   @default(now())
   updatedAt           DateTime             @updatedAt
 }
 
@@ -395,6 +397,7 @@ model Course {
   listeningEntries  ListeningEntry[]
   courseNpsSurveys  CourseNpsSurvey[]
   mentors           CourseMentor[]
+  careerStageLinks  CareerStageCourse[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -955,4 +958,131 @@ model ModerationEvent {
 
   @@index([userId, createdAt])
   @@index([actorUserId])
+}
+
+/// Carrera o ruta estructurada de aprendizaje y colaboración en Giantucchi.
+/// Conecta programas de mentoría (sb.giantucchi.com) y vacantes de
+/// nextgen.giantucchi.com (esquema talent_human) con cursos y actividades internas.
+model CareerPath {
+  id                 String                 @id @default(uuid())
+  slug               String                 @unique
+  title              String
+  description        String                 @default("")
+  area               String
+  entryRole          String                 @default("MENTEE")
+  targetOutcome      String                 @default("")
+  /// IDs exactos de talent_human.vacancies en sb.giantucchi.com (nextgen.giantucchi.com)
+  sbVacancyIds       String[]               @default([])
+  /// Departamentos/áreas de public.profiles y public.v_rrhh_personal
+  sbDepartments      String[]               @default([])
+  /// Palabras clave de job_title/título para emparejamiento automático
+  sbJobTitleKeywords String[]               @default([])
+  estimatedWeeks     Int                    @default(12)
+  published          Boolean                @default(true)
+  order              Int                    @default(0)
+  stages             CareerStage[]
+  enrollments        UserCareerEnrollment[]
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([published, order])
+  @@index([area])
+}
+
+/// Etapa secuencial dentro de una carrera (Onboarding -> Formación -> Práctica -> Colaboración -> Certificación).
+model CareerStage {
+  id             String              @id @default(uuid())
+  careerPathId   String
+  careerPath     CareerPath          @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  order          Int
+  title          String
+  description    String              @default("")
+  /// ONBOARDING | FORMATION | INTERNAL_PRACTICE | COLLABORATION | CERTIFICATION
+  stageType      String              @default("FORMATION")
+  estimatedWeeks Int                 @default(3)
+  courses        CareerStageCourse[]
+  activities     CareerActivity[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([careerPathId, order])
+}
+
+/// Vínculo ordenado entre una etapa de carrera y un curso real de DocentOS.
+model CareerStageCourse {
+  id        String      @id @default(uuid())
+  stageId   String
+  stage     CareerStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order     Int         @default(0)
+  required  Boolean     @default(true)
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@unique([stageId, courseId])
+  @@index([courseId])
+}
+
+/// Actividad interna, entregable o práctica requerida para avanzar y colaborar con Giantucchi.
+model CareerActivity {
+  id           String                     @id @default(uuid())
+  stageId      String
+  stage        CareerStage                @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  order        Int                        @default(0)
+  title        String
+  description  String                     @default("")
+  deliverable  String?
+  /// INTERNAL_TASK | SHADOWING | PROJECT | ASSESSMENT | MENTORSHIP_CHECKIN
+  activityType String                     @default("INTERNAL_TASK")
+  /// Referencia opcional a proyecto/actividad en sb.giantucchi.com
+  externalRef  String?
+  required     Boolean                    @default(true)
+  completions  CareerActivityCompletion[]
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  @@index([stageId, order])
+}
+
+/// Inscripción de un usuario en una carrera (manual, mentoría SB o postulación nextgen).
+model UserCareerEnrollment {
+  id              String     @id @default(uuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPathId    String
+  careerPath      CareerPath @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  /// ACTIVE | COMPLETED | PAUSED
+  status          String     @default("ACTIVE")
+  /// MANUAL | SB_MENTORSHIP | NEXTGEN_APPLICATION
+  source          String     @default("MANUAL")
+  sbApplicationId String?
+  sbProfileId     String?
+  assignedBy      String?
+  enrolledAt      DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@unique([userId, careerPathId])
+  @@index([careerPathId, status])
+  @@index([userId, status])
+}
+
+/// Progreso de un usuario en una actividad interna de su ruta de carrera.
+model CareerActivityCompletion {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityId  String
+  activity    CareerActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  /// PENDING | IN_PROGRESS | SUBMITTED | VERIFIED
+  status      String         @default("PENDING")
+  evidenceUrl String?
+  notes       String?
+  verifiedBy  String?
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([userId, activityId])
+  @@index([activityId, status])
 }

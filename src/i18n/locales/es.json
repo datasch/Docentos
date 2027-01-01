@@ -38,7 +38,8 @@
     "roles": {
       "student": "ESTUDIANTE",
       "guest": "INVITADO"
-    }
+    },
+    "careers": "Carreras"
   },
   "hero": {
     "welcome": "Bienvenido/a, {{name}}.",
@@ -3219,5 +3220,58 @@
   "editarVideoTitle": "Editar video {{title}}",
   "editarVideo": "Editar video",
   "enlaceOIdDeVideo": "Enlace o ID de video (Drive / YouTube / URL)",
-  "examContinuar": "Continuar"
+  "examContinuar": "Continuar",
+  "careers": {
+    "badge": "Carreras y Rutas Giantucchi",
+    "title": "Tu ruta exacta desde Mentee hasta Colaborador",
+    "subtitle": "Cada carrera conecta los cursos de DocentOS, las actividades internas de mentoría y las vacantes activas de nextgen.giantucchi.com en un camino claro paso a paso.",
+    "syncButton": "Sincronizar con sb.giantucchi.com",
+    "syncDone": "Sincronización completada: {{mentorships}} mentorías y {{nextgen}} postulaciones vinculadas.",
+    "syncError": "Error al sincronizar con sb.giantucchi.com.",
+    "loadError": "No se pudieron cargar las carreras.",
+    "enrollError": "No se pudo inscribir en la ruta.",
+    "progressError": "No se pudo actualizar el avance.",
+    "loading": "Cargando rutas de carrera...",
+    "emptyTitle": "Aún no hay carreras publicadas",
+    "emptyDesc": "Ejecuta el seed inicial o crea una carrera desde administración o MCP.",
+    "weeksShort": "{{count}} sem",
+    "weeksLong": "~{{count}} semanas",
+    "stagesCount": "{{count}} etapas",
+    "coursesCount": "{{count}} cursos",
+    "activitiesCount": "{{count}} actividades",
+    "entryLabel": "Ingreso: {{role}}",
+    "outcomeLabel": "Objetivo: {{outcome}}",
+    "activeRoute": "Ruta activa ({{percent}}%)",
+    "startRoute": "Iniciar esta ruta",
+    "stageCourses": "Cursos de esta etapa",
+    "stageActivities": "Actividades internas y entregables Giantucchi",
+    "required": "Obligatorio",
+    "optional": "Opcional",
+    "markProgress": "Marcar en progreso",
+    "markDone": "Marcar como completada",
+    "deliverableLabel": "Entregable: {{text}}",
+    "pipelineTitle": "Panorama combinado con sb.giantucchi.com (Mentorías + nextgen.giantucchi.com)",
+    "updatedAt": "Actualizado: {{date}}",
+    "activeMentees": "Mentees activos",
+    "sbActivities": "Actividades en SB",
+    "nextgenVacancies": "Vacantes nextgen",
+    "nextgenApps": "Postulaciones nextgen",
+    "colCareer": "Carrera / Ruta",
+    "colArea": "Área",
+    "colSelected": "Seleccionados",
+    "stageTypes": {
+      "ONBOARDING": "Onboarding",
+      "FORMATION": "Formación",
+      "INTERNAL_PRACTICE": "Práctica Interna",
+      "COLLABORATION": "Colaboración",
+      "CERTIFICATION": "Certificación"
+    },
+    "activityTypes": {
+      "INTERNAL_TASK": "Actividad interna",
+      "SHADOWING": "Shadowing",
+      "PROJECT": "Proyecto",
+      "ASSESSMENT": "Evaluación",
+      "MENTORSHIP_CHECKIN": "Sesión de mentoría"
+    }
+  }
 }

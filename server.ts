@@ -76,6 +76,18 @@ import {
 } from './server/courseImportPlan.js';
 import { organizeImportPlan } from './server/courseImportAi.js';
 import { createSetupGuard } from './server/setupGuard.js';
+import {
+  createCareerActivitySchema,
+  createCareerPathSchema,
+  createCareerStageSchema,
+  getCareerPathByIdOrSlug,
+  getCombinedCareerPipeline,
+  linkStageCourseSchema,
+  listCareerPaths,
+  syncCareerEnrollmentsFromSb,
+  updateActivityProgressSchema,
+  updateCareerPathSchema,
+} from './server/careerService.js';
 import { sendTelemetryCallHome } from './server/telemetryService.js';
 import { prisma } from './server/prisma.js';
 import { config } from './server/config.js';
@@ -4124,12 +4136,14 @@ async function revokeMentorshipAccess(courseId: string, menteeIds: string[]) {
       },
       select: { user: { select: { name: true } } },
     }),
-    // Los mismos estados que `courseAccess.ts` considera pago valido.
+    // Los mismos estados que `courseAccess.ts` considera pago valido (excluye gratuitos / creators_cn).
     prisma.payment.findMany({
       where: {
         courseId,
         userId: { in: menteeIds },
         status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED'] },
+        amount: { gt: 0 },
+        provider: { not: 'creators_cn' },
       },
       select: { user: { select: { name: true } } },
     }),
@@ -7295,6 +7309,292 @@ app.get(
       });
 
     res.json({ success: true, signatures: formatted, total: formatted.length });
+  }),
+);
+
+// =========================================================================
+// Carreras / Rutas de aprendizaje + integración sb.giantucchi.com (nextgen)
+// =========================================================================
+
+app.get(
+  '/api/careers',
+  asyncRoute(async (req, res) => {
+    const includeUnpublished = req.user?.role === 'ADMIN';
+    const careers = await listCareerPaths({
+      includeUnpublished,
+      userId: req.user?.id,
+    });
+    res.json({ success: true, careers });
+  }),
+);
+
+app.get(
+  '/api/careers/:idOrSlug',
+  asyncRoute(async (req, res) => {
+    const includeUnpublished = req.user?.role === 'ADMIN';
+    const career = await getCareerPathByIdOrSlug(req.params.idOrSlug, {
+      includeUnpublished,
+      userId: req.user?.id,
+    });
+    if (!career) {
+      return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+    }
+    res.json({ success: true, career });
+  }),
+);
+
+app.post(
+  '/api/careers/:careerPathId/enroll',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const career = await prisma.careerPath.findFirst({
+      where: {
+        OR: [{ id: req.params.careerPathId }, { slug: req.params.careerPathId }],
+        published: true,
+      },
+      select: { id: true, slug: true, title: true },
+    });
+    if (!career) {
+      return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+    }
+    const enrollment = await prisma.userCareerEnrollment.upsert({
+      where: { userId_careerPathId: { userId: req.user!.id, careerPathId: career.id } },
+      create: {
+        userId: req.user!.id,
+        careerPathId: career.id,
+        status: 'ACTIVE',
+        source: 'MANUAL',
+        assignedBy: req.user!.id,
+      },
+      update: { status: 'ACTIVE' },
+    });
+    await recordAuditEvent(req, {
+      action: 'career.enroll',
+      targetType: 'CareerPath',
+      targetId: career.id,
+      metadata: { slug: career.slug },
+    });
+    res.json({ success: true, enrollment, career });
+  }),
+);
+
+app.post(
+  '/api/careers/activities/:activityId/progress',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const parsed = updateActivityProgressSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const activity = await prisma.careerActivity.findUnique({
+      where: { id: req.params.activityId },
+      select: { id: true, title: true },
+    });
+    if (!activity) {
+      return res.status(404).json({ error: 'Actividad no encontrada.' });
+    }
+    const isStaff = req.user!.role === 'ADMIN' || req.user!.role === 'MENTOR';
+    if (parsed.data.status === 'VERIFIED' && !isStaff) {
+      return res.status(403).json({ error: 'Solo un mentor o administrador puede verificar una actividad.' });
+    }
+    const targetUserId = isStaff && typeof req.body?.userId === 'string' && req.body.userId.trim()
+      ? req.body.userId.trim()
+      : req.user!.id;
+
+    const evidenceUrl = parsed.data.evidenceUrl === '' ? null : parsed.data.evidenceUrl ?? null;
+    const isCompleted = parsed.data.status === 'SUBMITTED' || parsed.data.status === 'VERIFIED';
+
+    const completion = await prisma.careerActivityCompletion.upsert({
+      where: { userId_activityId: { userId: targetUserId, activityId: activity.id } },
+      create: {
+        userId: targetUserId,
+        activityId: activity.id,
+        status: parsed.data.status,
+        evidenceUrl,
+        notes: parsed.data.notes ?? null,
+        verifiedBy: parsed.data.status === 'VERIFIED' ? req.user!.id : null,
+        completedAt: isCompleted ? new Date() : null,
+      },
+      update: {
+        status: parsed.data.status,
+        evidenceUrl,
+        notes: parsed.data.notes ?? null,
+        ...(parsed.data.status === 'VERIFIED' ? { verifiedBy: req.user!.id } : {}),
+        completedAt: isCompleted ? new Date() : null,
+      },
+    });
+    res.json({ success: true, completion });
+  }),
+);
+
+app.get(
+  '/api/admin/careers/pipeline',
+  requireRole(['ADMIN']),
+  asyncRoute(async (_req, res) => {
+    const pipeline = await getCombinedCareerPipeline();
+    res.json({ success: true, pipeline });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/sync-sb',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const summary = await syncCareerEnrollmentsFromSb(req.user!.id);
+    await recordAuditEvent(req, {
+      action: 'career.sync_sb',
+      targetType: 'System',
+      targetId: 'sb.giantucchi.com',
+      metadata: summary,
+    });
+    res.json({ success: true, summary });
+  }),
+);
+
+app.post(
+  '/api/admin/careers',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = createCareerPathSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const career = await prisma.careerPath.create({ data: parsed.data });
+    await recordAuditEvent(req, {
+      action: 'career.create',
+      targetType: 'CareerPath',
+      targetId: career.id,
+      metadata: { slug: career.slug, area: career.area },
+    });
+    res.status(201).json({ success: true, career });
+  }),
+);
+
+app.put(
+  '/api/admin/careers/:id',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = updateCareerPathSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const career = await prisma.careerPath.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    await recordAuditEvent(req, {
+      action: 'career.update',
+      targetType: 'CareerPath',
+      targetId: career.id,
+      metadata: { slug: career.slug },
+    });
+    res.json({ success: true, career });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/:id/stages',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = createCareerStageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const maxOrder = await prisma.careerStage.aggregate({
+      where: { careerPathId: req.params.id },
+      _max: { order: true },
+    });
+    const order = parsed.data.order ?? (maxOrder._max.order ?? 0) + 1;
+    const stage = await prisma.careerStage.create({
+      data: {
+        careerPathId: req.params.id,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        stageType: parsed.data.stageType,
+        estimatedWeeks: parsed.data.estimatedWeeks,
+        order,
+      },
+    });
+    res.status(201).json({ success: true, stage });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/stages/:stageId/courses',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = linkStageCourseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const maxOrder = await prisma.careerStageCourse.aggregate({
+      where: { stageId: req.params.stageId },
+      _max: { order: true },
+    });
+    const order = parsed.data.order ?? (maxOrder._max.order ?? 0) + 1;
+    const link = await prisma.careerStageCourse.upsert({
+      where: { stageId_courseId: { stageId: req.params.stageId, courseId: parsed.data.courseId } },
+      create: {
+        stageId: req.params.stageId,
+        courseId: parsed.data.courseId,
+        order,
+        required: parsed.data.required,
+        note: parsed.data.note ?? null,
+      },
+      update: {
+        order,
+        required: parsed.data.required,
+        note: parsed.data.note ?? null,
+      },
+    });
+    res.status(201).json({ success: true, link });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/stages/:stageId/activities',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = createCareerActivitySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const maxOrder = await prisma.careerActivity.aggregate({
+      where: { stageId: req.params.stageId },
+      _max: { order: true },
+    });
+    const order = parsed.data.order ?? (maxOrder._max.order ?? 0) + 1;
+    const activity = await prisma.careerActivity.create({
+      data: {
+        stageId: req.params.stageId,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        deliverable: parsed.data.deliverable ?? null,
+        activityType: parsed.data.activityType,
+        externalRef: parsed.data.externalRef ?? null,
+        required: parsed.data.required,
+        order,
+      },
+    });
+    res.status(201).json({ success: true, activity });
   }),
 );
 

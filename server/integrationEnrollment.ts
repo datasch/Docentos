@@ -33,10 +33,25 @@ export const integrationEnrollmentSchema = z.object({
     phone: z.string().trim().max(20).optional().nullable(),
   }),
   payment: z.object({
-    amount: z.number().finite().positive().max(1_000_000),
+    amount: z.number().finite().nonnegative().max(1_000_000),
     currency: z.string().regex(/^[A-Z]{3}$/),
-    provider: z.enum(['culqi', 'transferencia']),
+    provider: z.enum(['culqi', 'transferencia', 'creators_cn']),
     reference: z.string().trim().max(100).optional().nullable(),
+  }).superRefine((payment, ctx) => {
+    if (payment.provider === 'creators_cn' && payment.amount !== 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['amount'],
+        message: 'El proveedor creators_cn requiere amount igual a 0 (programa gratuito sin cobro al creador).',
+      });
+    }
+    if ((payment.provider === 'culqi' || payment.provider === 'transferencia') && payment.amount <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['amount'],
+        message: 'El proveedor de pago requiere amount mayor a 0.',
+      });
+    }
   }),
 });
 
@@ -164,7 +179,7 @@ async function enrollInTransaction(input: IntegrationEnrollmentInput) {
           userId: user.id,
           courseId: course.id,
           status: 'ACTIVE',
-          source: 'PAYMENT',
+          source: input.payment.provider === 'creators_cn' ? 'IMPORT' : 'PAYMENT',
         },
       });
 
