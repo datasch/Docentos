@@ -646,6 +646,51 @@ def t_create_career(args: dict[str, Any]) -> Any:
     return CLIENT.post("/api/admin/careers", body)
 
 
+def t_create_career_stage(args: dict[str, Any]) -> Any:
+    body: dict[str, Any] = {
+        "title": args["title"],
+        "description": args.get("description", ""),
+        "stageType": args.get("stage_type", "FORMATION"),
+        "estimatedWeeks": int(args.get("estimated_weeks", 3)),
+    }
+    if args.get("order") is not None:
+        body["order"] = int(args["order"])
+    return CLIENT.post(f"/api/admin/careers/{_q(args['career_id'])}/stages", body)
+
+
+def t_link_career_course(args: dict[str, Any]) -> Any:
+    body: dict[str, Any] = {
+        "courseId": args["course_id"],
+        "required": bool(args.get("required", True)),
+        "note": args.get("note"),
+    }
+    if args.get("order") is not None:
+        body["order"] = int(args["order"])
+    return CLIENT.post(f"/api/admin/careers/stages/{_q(args['stage_id'])}/courses", body)
+
+
+def t_create_career_activity(args: dict[str, Any]) -> Any:
+    body: dict[str, Any] = {
+        "title": args["title"],
+        "description": args.get("description", ""),
+        "deliverable": args.get("deliverable"),
+        "activityType": args.get("activity_type", "INTERNAL_TASK"),
+        "externalRef": args.get("external_ref"),
+        "required": bool(args.get("required", True)),
+    }
+    if args.get("order") is not None:
+        body["order"] = int(args["order"])
+    return CLIENT.post(f"/api/admin/careers/stages/{_q(args['stage_id'])}/activities", body)
+
+
+def t_seed_default_careers(_args: dict[str, Any]) -> Any:
+    return CLIENT.post("/api/admin/careers/seed-defaults", {})
+
+
+def t_provision_averson_veterinaria(_args: dict[str, Any]) -> Any:
+    return CLIENT.post("/api/admin/careers/seed-averson-veterinaria", {})
+
+
 def t_sync_careers_from_sb(_args: dict[str, Any]) -> Any:
     return CLIENT.post("/api/admin/careers/sync-sb", {})
 
@@ -917,6 +962,53 @@ TOOLS: dict[str, tuple[Any, str, dict[str, Any]]] = {
             "order": {"type": "integer"},
         }, ["slug", "title", "area"]),
     ),
+    "docentos_create_career_stage": (
+        t_create_career_stage,
+        "[CEO] Crea una etapa o tramo dentro de una carrera existente.",
+        _schema({
+            "career_id": {"type": "string"},
+            "title": {"type": "string"},
+            "description": {"type": "string"},
+            "stage_type": {"type": "string", "enum": ["ONBOARDING", "FORMATION", "INTERNAL_PRACTICE", "COLLABORATION", "CERTIFICATION"]},
+            "estimated_weeks": {"type": "integer"},
+            "order": {"type": "integer"},
+        }, ["career_id", "title"]),
+    ),
+    "docentos_link_career_course": (
+        t_link_career_course,
+        "[CEO] Agrupa y vincula un curso existente de DocentOS a una etapa de carrera.",
+        _schema({
+            "stage_id": {"type": "string"},
+            "course_id": {"type": "string"},
+            "required": {"type": "boolean"},
+            "note": {"type": "string"},
+            "order": {"type": "integer"},
+        }, ["stage_id", "course_id"]),
+    ),
+    "docentos_create_career_activity": (
+        t_create_career_activity,
+        "[CEO] Agrega una actividad interna o entregable a una etapa de carrera.",
+        _schema({
+            "stage_id": {"type": "string"},
+            "title": {"type": "string"},
+            "description": {"type": "string"},
+            "deliverable": {"type": "string"},
+            "activity_type": {"type": "string", "enum": ["INTERNAL_TASK", "SHADOWING", "PROJECT", "ASSESSMENT", "MENTORSHIP_CHECKIN"]},
+            "external_ref": {"type": "string"},
+            "required": {"type": "boolean"},
+            "order": {"type": "integer"},
+        }, ["stage_id", "title"]),
+    ),
+    "docentos_seed_default_careers": (
+        t_seed_default_careers,
+        "[CEO] Carga o actualiza las 6 carreras base de Giantucchi (incluye Full Stack, Arquitectura de Datos y Ciencia de Datos e IA).",
+        _schema({}),
+    ),
+    "docentos_provision_averson_veterinaria": (
+        t_provision_averson_veterinaria,
+        "[CEO] Aprovisiona el curso y la ruta estrictamente privados de Medicina Veterinaria (UNMSM & UNFV) para averson@giantucchi.com.",
+        _schema({}),
+    ),
     "docentos_sync_careers_from_sb": (
         t_sync_careers_from_sb,
         "[CEO] Sincroniza mentorías activas y postulaciones seleccionadas de sb.giantucchi.com hacia carreras de DocentOS.",
@@ -956,7 +1048,7 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
         result = {
             "protocolVersion": params.get("protocolVersion", "2024-11-05"),
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "docentos", "version": "2.0.0"},
+            "serverInfo": {"name": "docentos", "version": "2.3.0"},
         }
         return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 

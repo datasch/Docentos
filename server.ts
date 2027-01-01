@@ -86,8 +86,12 @@ import {
   listCareerPaths,
   syncCareerEnrollmentsFromSb,
   updateActivityProgressSchema,
+  updateCareerActivitySchema,
   updateCareerPathSchema,
+  updateCareerStageSchema,
 } from './server/careerService.js';
+import { seedDefaultCareers } from './server/careerSeeds.js';
+import { provisionAversonVeterinariaCourse } from './server/privateCourses.js';
 import { sendTelemetryCallHome } from './server/telemetryService.js';
 import { prisma } from './server/prisma.js';
 import { config } from './server/config.js';
@@ -1057,7 +1061,25 @@ app.get(
     const viewerRole: UserRole = user?.role || 'PUBLIC_USER';
     const includeStaffSources = viewerRole === 'ADMIN' || viewerRole === 'MENTOR';
     const courses = await prisma.course.findMany({
-      where: user?.role === 'ADMIN' ? {} : { published: true },
+      where:
+        user?.role === 'ADMIN'
+          ? {}
+          : user
+            ? {
+                OR: [
+                  { published: true },
+                  {
+                    enrollments: {
+                      some: {
+                        userId: user.id,
+                        status: { in: ['ACTIVE', 'COMPLETED'] },
+                        OR: [{ accessExpiresAt: null }, { accessExpiresAt: { gt: new Date() } }],
+                      },
+                    },
+                  },
+                ],
+              }
+            : { published: true },
       include: {
         resources: { orderBy: { order: 'asc' } },
         modules: {
@@ -1177,6 +1199,9 @@ app.get(
     if (!course) return sendApiError(res, req, 404, 'COURSE_NOT_FOUND', 'Curso no encontrado');
 
     const decision = await getCourseAccessDecision(req.user, course.id);
+    if (!course.published && !decision.allowed && viewerRole !== 'ADMIN') {
+      return sendApiError(res, req, 404, 'COURSE_NOT_FOUND', 'Curso no encontrado');
+    }
 
     let userAssignedMentor: { id: string; name: string; email: string; avatarUrl: string | null } | null = null;
     let hasPendingRequest = false;
@@ -7595,6 +7620,117 @@ app.post(
       },
     });
     res.status(201).json({ success: true, activity });
+  }),
+);
+
+app.delete(
+  '/api/admin/careers/:id',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    await prisma.careerPath.delete({ where: { id: req.params.id } });
+    await recordAuditEvent(req, {
+      action: 'career.delete',
+      targetType: 'CareerPath',
+      targetId: req.params.id,
+    });
+    res.json({ success: true });
+  }),
+);
+
+app.put(
+  '/api/admin/careers/stages/:stageId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = updateCareerStageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const stage = await prisma.careerStage.update({
+      where: { id: req.params.stageId },
+      data: parsed.data,
+    });
+    res.json({ success: true, stage });
+  }),
+);
+
+app.delete(
+  '/api/admin/careers/stages/:stageId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    await prisma.careerStage.delete({ where: { id: req.params.stageId } });
+    res.json({ success: true });
+  }),
+);
+
+app.delete(
+  '/api/admin/careers/stages/:stageId/courses/:courseId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    await prisma.careerStageCourse.deleteMany({
+      where: { stageId: req.params.stageId, courseId: req.params.courseId },
+    });
+    res.json({ success: true });
+  }),
+);
+
+app.put(
+  '/api/admin/careers/activities/:activityId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const parsed = updateCareerActivitySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Error de validación.',
+        details: parsed.error.issues.map((i) => i.message),
+      });
+    }
+    const activity = await prisma.careerActivity.update({
+      where: { id: req.params.activityId },
+      data: parsed.data,
+    });
+    res.json({ success: true, activity });
+  }),
+);
+
+app.delete(
+  '/api/admin/careers/activities/:activityId',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    await prisma.careerActivity.delete({ where: { id: req.params.activityId } });
+    res.json({ success: true });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/seed-defaults',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const seeded = await seedDefaultCareers();
+    await recordAuditEvent(req, {
+      action: 'career.seed_defaults',
+      targetType: 'System',
+      targetId: 'giantucchi-careers',
+      metadata: { count: seeded.length },
+    });
+    res.json({ success: true, seeded });
+  }),
+);
+
+app.post(
+  '/api/admin/careers/seed-averson-veterinaria',
+  requireRole(['ADMIN']),
+  asyncRoute(async (req, res) => {
+    const result = await provisionAversonVeterinariaCourse(req.user!.id);
+    await recordAuditEvent(req, {
+      action: 'course.provision_private',
+      targetType: 'Course',
+      targetId: result.courseId,
+      metadata: { userEmail: result.userEmail, phases: result.phases, lessons: result.lessons },
+    });
+    res.json({ success: true, result });
   }),
 );
 

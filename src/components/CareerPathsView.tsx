@@ -8,12 +8,40 @@ import {
   Circle,
   Clock,
   Compass,
+  Flag,
+  Layers,
+  Lock,
+  Pencil,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Unlink,
   Users,
+  X,
 } from 'lucide-react';
 import { User } from '../types';
+
+type StageStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NEXT' | 'UPCOMING';
+type StageType = 'ONBOARDING' | 'FORMATION' | 'INTERNAL_PRACTICE' | 'COLLABORATION' | 'CERTIFICATION';
+type ActivityType = 'INTERNAL_TASK' | 'SHADOWING' | 'PROJECT' | 'ASSESSMENT' | 'MENTORSHIP_CHECKIN';
+
+const STAGE_TYPES: StageType[] = ['ONBOARDING', 'FORMATION', 'INTERNAL_PRACTICE', 'COLLABORATION', 'CERTIFICATION'];
+const ACTIVITY_TYPES: ActivityType[] = [
+  'INTERNAL_TASK',
+  'SHADOWING',
+  'PROJECT',
+  'ASSESSMENT',
+  'MENTORSHIP_CHECKIN',
+];
+
+interface CatalogCourseOption {
+  id: string;
+  title: string;
+  category: string;
+  published: boolean;
+}
 
 interface CareerCourseItem {
   id: string;
@@ -29,7 +57,9 @@ interface CareerCourseItem {
   moduleCount: number;
   videoCount: number;
   completedVideos: number;
+  remainingVideos: number;
   progressPercent: number;
+  isCompleted: boolean;
 }
 
 interface CareerActivityItem {
@@ -38,7 +68,7 @@ interface CareerActivityItem {
   title: string;
   description: string;
   deliverable?: string | null;
-  activityType: string;
+  activityType: ActivityType;
   externalRef?: string | null;
   required: boolean;
   completion: {
@@ -54,10 +84,57 @@ interface CareerStageItem {
   order: number;
   title: string;
   description: string;
-  stageType: string;
+  stageType: StageType;
   estimatedWeeks: number;
+  progressPercent: number;
+  isCompleted: boolean;
+  remainingCourses: number;
+  remainingVideos: number;
+  remainingActivities: number;
+  status: StageStatus;
   courses: CareerCourseItem[];
   activities: CareerActivityItem[];
+}
+
+interface CareerJourney {
+  isCompleted: boolean;
+  currentStage: {
+    id: string;
+    order: number;
+    title: string;
+    progressPercent: number;
+    remainingCourses: number;
+    remainingVideos: number;
+    remainingActivities: number;
+    estimatedWeeks: number;
+  } | null;
+  nextStage: {
+    id: string;
+    order: number;
+    title: string;
+    coursesCount: number;
+    activitiesCount: number;
+  } | null;
+  nextCourse: {
+    courseId: string;
+    title: string;
+    stageTitle: string;
+    stageOrder: number;
+    remainingVideos: number;
+    note?: string | null;
+  } | null;
+  nextActivity: {
+    id: string;
+    title: string;
+    stageTitle: string;
+    stageOrder: number;
+    deliverable: string | null;
+    activityType: string;
+  } | null;
+  totalRemainingCourses: number;
+  totalRemainingVideos: number;
+  totalRemainingActivities: number;
+  estimatedWeeksRemaining: number;
 }
 
 export interface CareerPathItem {
@@ -70,8 +147,10 @@ export interface CareerPathItem {
   targetOutcome: string;
   sbVacancyIds: string[];
   sbDepartments: string[];
+  sbJobTitleKeywords: string[];
   estimatedWeeks: number;
   published: boolean;
+  order: number;
   stageCount: number;
   courseCount: number;
   activityCount: number;
@@ -82,6 +161,7 @@ export interface CareerPathItem {
     completedRequiredItems: number;
     progressPercent: number;
   };
+  journey: CareerJourney;
   stages: CareerStageItem[];
 }
 
@@ -116,6 +196,79 @@ interface CareerPathsViewProps {
   onOpenCourseById: (courseId: string) => void;
 }
 
+interface CareerFormState {
+  id: string | null;
+  slug: string;
+  title: string;
+  area: string;
+  description: string;
+  entryRole: string;
+  targetOutcome: string;
+  estimatedWeeks: number;
+  order: number;
+  published: boolean;
+  sbVacancyIds: string;
+  sbDepartments: string;
+  sbJobTitleKeywords: string;
+}
+
+interface StageFormState {
+  careerId: string;
+  stageId: string | null;
+  title: string;
+  description: string;
+  stageType: StageType;
+  estimatedWeeks: number;
+  order: number;
+}
+
+interface LinkCourseFormState {
+  stageId: string;
+  courseId: string;
+  order: number;
+  required: boolean;
+  note: string;
+}
+
+interface ActivityFormState {
+  stageId: string;
+  activityId: string | null;
+  title: string;
+  description: string;
+  deliverable: string;
+  activityType: ActivityType;
+  externalRef: string;
+  required: boolean;
+  order: number;
+}
+
+const EMPTY_CAREER_FORM: CareerFormState = {
+  id: null,
+  slug: '',
+  title: '',
+  area: '',
+  description: '',
+  entryRole: 'MENTEE',
+  targetOutcome: '',
+  estimatedWeeks: 12,
+  order: 0,
+  published: true,
+  sbVacancyIds: '',
+  sbDepartments: '',
+  sbJobTitleKeywords: '',
+};
+
+const parseCsvList = (value: string): string[] =>
+  value
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+const inputClass =
+  'w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-900/70 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50';
+
+const labelClass = 'block text-xs font-medium text-slate-600 dark:text-white/65 mb-1';
+
 export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
   currentUser,
   onOpenAuth,
@@ -123,6 +276,7 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [careers, setCareers] = useState<CareerPathItem[]>([]);
+  const [catalogCourses, setCatalogCourses] = useState<CatalogCourseOption[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -130,9 +284,21 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
 
   const [pipeline, setPipeline] = useState<CareerPipelineResponse | null>(null);
   const [pipelineLoading, setPipelineLoading] = useState(false);
-  const [syncResult, setSyncResult] = useState<string | null>(null);
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [bannerTone, setBannerTone] = useState<'info' | 'error'>('info');
+
+  const [careerForm, setCareerForm] = useState<CareerFormState | null>(null);
+  const [stageForm, setStageForm] = useState<StageFormState | null>(null);
+  const [linkCourseForm, setLinkCourseForm] = useState<LinkCourseFormState | null>(null);
+  const [activityForm, setActivityForm] = useState<ActivityFormState | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const isAdmin = currentUser?.role === 'ADMIN';
+
+  const notify = (msg: string, tone: 'info' | 'error' = 'info') => {
+    setBannerTone(tone);
+    setBannerMessage(msg);
+  };
 
   const loadCareers = useCallback(async () => {
     setLoading(true);
@@ -150,6 +316,26 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
       setLoading(false);
     }
   }, [t]);
+
+  const loadCatalogCourses = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await fetch('/api/courses', { credentials: 'include' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = Array.isArray(data?.courses) ? data.courses : Array.isArray(data) ? data : [];
+      setCatalogCourses(
+        items.map((c: any) => ({
+          id: String(c.id),
+          title: String(c.title || c.id),
+          category: String(c.category || ''),
+          published: Boolean(c.published),
+        })),
+      );
+    } catch {
+      // Non-blocking for catalog dropdown
+    }
+  }, [isAdmin]);
 
   const loadPipeline = useCallback(async () => {
     if (!isAdmin) return;
@@ -169,8 +355,11 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
   }, [loadCareers, currentUser?.id]);
 
   useEffect(() => {
-    if (isAdmin) void loadPipeline();
-  }, [isAdmin, loadPipeline]);
+    if (isAdmin) {
+      void loadPipeline();
+      void loadCatalogCourses();
+    }
+  }, [isAdmin, loadPipeline, loadCatalogCourses]);
 
   const selectedCareer = careers.find((c) => c.slug === selectedSlug) || careers[0] || null;
 
@@ -189,6 +378,8 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
       });
       if (!res.ok) throw new Error(t('careers.enrollError'));
       await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.enrollError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -213,6 +404,8 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
       });
       if (!res.ok) throw new Error(t('careers.progressError'));
       await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.progressError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -220,7 +413,7 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
 
   const handleSyncSb = async () => {
     if (!isAdmin) return;
-    setSyncResult(null);
+    setBannerMessage(null);
     setPipelineLoading(true);
     try {
       const res = await fetch('/api/admin/careers/sync-sb', {
@@ -232,46 +425,557 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || t('careers.syncError'));
       const s = data.summary;
-      setSyncResult(t('careers.syncDone', { mentorships: s.syncedMentorships, nextgen: s.syncedNextgen }));
+      notify(t('careers.syncDone', { mentorships: s.syncedMentorships, nextgen: s.syncedNextgen }));
       await Promise.all([loadCareers(), loadPipeline()]);
     } catch (err: any) {
-      setSyncResult(err?.message || t('careers.syncError'));
+      notify(err?.message || t('careers.syncError'), 'error');
     } finally {
       setPipelineLoading(false);
     }
   };
 
+  const handleSeedDefaults = async () => {
+    if (!isAdmin) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/careers/seed-defaults', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || t('careers.seedDefaultsError'));
+      const count = Array.isArray(data?.seeded) ? data.seeded.length : 0;
+      notify(t('careers.seedDefaultsDone', { count }));
+      await Promise.all([loadCareers(), loadPipeline()]);
+    } catch (err: any) {
+      notify(err?.message || t('careers.seedDefaultsError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSeedAverson = async () => {
+    if (!isAdmin) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/careers/seed-averson-veterinaria', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || t('careers.seedAversonError'));
+      const r = data?.result;
+      notify(
+        t('careers.seedAversonDone', {
+          email: r.userEmail,
+          phases: r.phases,
+          lessons: r.lessons,
+          activities: r.activities,
+        }),
+      );
+      await Promise.all([loadCareers(), loadCatalogCourses()]);
+      if (r?.careerSlug) setSelectedSlug(r.careerSlug);
+    } catch (err: any) {
+      notify(err?.message || t('careers.seedAversonError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenEditCareer = (career: CareerPathItem) => {
+    setCareerForm({
+      id: career.id,
+      slug: career.slug,
+      title: career.title,
+      area: career.area,
+      description: career.description,
+      entryRole: career.entryRole,
+      targetOutcome: career.targetOutcome,
+      estimatedWeeks: career.estimatedWeeks,
+      order: career.order,
+      published: career.published,
+      sbVacancyIds: (career.sbVacancyIds || []).join(', '),
+      sbDepartments: (career.sbDepartments || []).join(', '),
+      sbJobTitleKeywords: (career.sbJobTitleKeywords || []).join(', '),
+    });
+  };
+
+  const handleSubmitCareer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!careerForm) return;
+    setSaving(true);
+    try {
+      const payload = {
+        slug: careerForm.slug.trim(),
+        title: careerForm.title.trim(),
+        area: careerForm.area.trim(),
+        description: careerForm.description.trim(),
+        entryRole: careerForm.entryRole.trim() || 'MENTEE',
+        targetOutcome: careerForm.targetOutcome.trim(),
+        estimatedWeeks: Number(careerForm.estimatedWeeks) || 12,
+        order: Number(careerForm.order) || 0,
+        published: careerForm.published,
+        sbVacancyIds: parseCsvList(careerForm.sbVacancyIds),
+        sbDepartments: parseCsvList(careerForm.sbDepartments),
+        sbJobTitleKeywords: parseCsvList(careerForm.sbJobTitleKeywords),
+      };
+      const isEdit = Boolean(careerForm.id);
+      const url = isEdit ? `/api/admin/careers/${encodeURIComponent(careerForm.id!)}` : '/api/admin/careers';
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.details?.[0] || data?.error || t('careers.saveError'));
+      setCareerForm(null);
+      await Promise.all([loadCareers(), loadPipeline()]);
+      if (data?.career?.slug) setSelectedSlug(data.career.slug);
+    } catch (err: any) {
+      notify(err?.message || t('careers.saveError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteCareer = async (career: CareerPathItem) => {
+    if (!window.confirm(t('careers.confirmDeleteCareer', { title: career.title }))) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/careers/${encodeURIComponent(career.id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(t('careers.deleteError'));
+      setSelectedSlug(null);
+      await Promise.all([loadCareers(), loadPipeline()]);
+    } catch (err: any) {
+      notify(err?.message || t('careers.deleteError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSubmitStage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stageForm) return;
+    setSaving(true);
+    try {
+      const payload = {
+        title: stageForm.title.trim(),
+        description: stageForm.description.trim(),
+        stageType: stageForm.stageType,
+        estimatedWeeks: Number(stageForm.estimatedWeeks) || 3,
+        order: Number(stageForm.order) || 1,
+      };
+      const isEdit = Boolean(stageForm.stageId);
+      const url = isEdit
+        ? `/api/admin/careers/stages/${encodeURIComponent(stageForm.stageId!)}`
+        : `/api/admin/careers/${encodeURIComponent(stageForm.careerId)}/stages`;
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.details?.[0] || data?.error || t('careers.saveError'));
+      setStageForm(null);
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.saveError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteStage = async (stage: CareerStageItem) => {
+    if (!window.confirm(t('careers.confirmDeleteStage', { title: stage.title }))) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/careers/stages/${encodeURIComponent(stage.id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(t('careers.deleteError'));
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.deleteError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSubmitLinkCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkCourseForm || !linkCourseForm.courseId) return;
+    setSaving(true);
+    try {
+      const res = await fetch(
+        `/api/admin/careers/stages/${encodeURIComponent(linkCourseForm.stageId)}/courses`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            courseId: linkCourseForm.courseId,
+            order: Number(linkCourseForm.order) || 1,
+            required: linkCourseForm.required,
+            note: linkCourseForm.note.trim() || null,
+          }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.details?.[0] || data?.error || t('careers.saveError'));
+      setLinkCourseForm(null);
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.saveError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUnlinkCourse = async (stageId: string, courseId: string) => {
+    setSaving(true);
+    try {
+      const res = await fetch(
+        `/api/admin/careers/stages/${encodeURIComponent(stageId)}/courses/${encodeURIComponent(courseId)}`,
+        { method: 'DELETE', credentials: 'include' },
+      );
+      if (!res.ok) throw new Error(t('careers.deleteError'));
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.deleteError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSubmitActivity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activityForm) return;
+    setSaving(true);
+    try {
+      const payload = {
+        title: activityForm.title.trim(),
+        description: activityForm.description.trim(),
+        deliverable: activityForm.deliverable.trim() || null,
+        activityType: activityForm.activityType,
+        externalRef: activityForm.externalRef.trim() || null,
+        required: activityForm.required,
+        order: Number(activityForm.order) || 1,
+      };
+      const isEdit = Boolean(activityForm.activityId);
+      const url = isEdit
+        ? `/api/admin/careers/activities/${encodeURIComponent(activityForm.activityId!)}`
+        : `/api/admin/careers/stages/${encodeURIComponent(activityForm.stageId)}/activities`;
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.details?.[0] || data?.error || t('careers.saveError'));
+      setActivityForm(null);
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.saveError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteActivity = async (act: CareerActivityItem) => {
+    if (!window.confirm(t('careers.confirmDeleteActivity', { title: act.title }))) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/careers/activities/${encodeURIComponent(act.id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(t('careers.deleteError'));
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.deleteError'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const stageNodeClass = (status: StageStatus) => {
+    switch (status) {
+      case 'COMPLETED':
+        return 'bg-emerald-500 text-white border-emerald-400';
+      case 'IN_PROGRESS':
+        return 'bg-cyan-500 text-slate-950 border-cyan-300 ring-4 ring-cyan-500/25';
+      case 'NEXT':
+        return 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50';
+      default:
+        return 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-white/60 border-slate-300 dark:border-white/15';
+    }
+  };
+
+  const stageBadgeClass = (status: StageStatus) => {
+    switch (status) {
+      case 'COMPLETED':
+        return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+      case 'IN_PROGRESS':
+        return 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+      case 'NEXT':
+        return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+      default:
+        return 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-white/60 border-slate-300/60 dark:border-white/10';
+    }
+  };
+
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/10 pb-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
-            <Compass className="w-3.5 h-3.5" />
-            {t('careers.badge')}
+      <div className="flex flex-col gap-5 border-b border-slate-200 dark:border-white/10 pb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
+              <Compass className="w-3.5 h-3.5" />
+              {t('careers.badge')}
+            </div>
+            <h1 className="font-constellation-display text-3xl sm:text-4xl text-slate-900 dark:text-white tracking-tight">
+              {t('careers.title')}
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-white/65">{t('careers.subtitle')}</p>
           </div>
-          <h1 className="font-constellation-display text-3xl sm:text-4xl text-slate-900 dark:text-white tracking-tight">
-            {t('careers.title')}
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-white/65">{t('careers.subtitle')}</p>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleSyncSb}
+              disabled={pipelineLoading || saving}
+              className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white text-sm font-medium transition-colors shrink-0"
+            >
+              <RefreshCw className={`w-4 h-4 ${pipelineLoading ? 'animate-spin' : ''}`} />
+              {t('careers.syncButton')}
+            </button>
+          )}
         </div>
 
         {isAdmin && (
-          <button
-            type="button"
-            onClick={handleSyncSb}
-            disabled={pipelineLoading}
-            className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white text-sm font-medium transition-colors shrink-0"
-          >
-            <RefreshCw className={`w-4 h-4 ${pipelineLoading ? 'animate-spin' : ''}`} />
-            {t('careers.syncButton')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setCareerForm({
+                  ...EMPTY_CAREER_FORM,
+                  order: careers.length + 1,
+                })
+              }
+              disabled={saving}
+              className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-semibold hover:opacity-90 disabled:opacity-60"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('careers.newCareerButton')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSeedDefaults}
+              disabled={saving}
+              className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200 text-xs font-semibold hover:bg-cyan-500/20 disabled:opacity-60"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              {t('careers.seedDefaultsButton')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSeedAverson}
+              disabled={saving}
+              className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs font-semibold hover:bg-amber-500/20 disabled:opacity-60"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {t('careers.seedAversonButton')}
+            </button>
+          </div>
         )}
       </div>
 
-      {syncResult && (
-        <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-800 dark:text-cyan-200">
-          {syncResult}
+      {bannerMessage && (
+        <div
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+            bannerTone === 'error'
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+              : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200'
+          }`}
+        >
+          <span>{bannerMessage}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMessage(null)}
+            className="cursor-pointer opacity-70 hover:opacity-100"
+            aria-label={t('careers.cancelButton')}
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
+      )}
+
+      {isAdmin && careerForm && (
+        <form
+          onSubmit={handleSubmitCareer}
+          className="rounded-2xl border border-cyan-500/40 bg-white dark:bg-slate-900/60 p-6 space-y-4 shadow-sm"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              {careerForm.id ? t('careers.editCareerTitle') : t('careers.newCareerTitle')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setCareerForm(null)}
+              className="cursor-pointer text-slate-500 hover:text-slate-800 dark:text-white/50 dark:hover:text-white"
+              aria-label={t('careers.cancelButton')}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>{t('careers.fieldSlug')}</label>
+              <input
+                required
+                value={careerForm.slug}
+                onChange={(e) => setCareerForm({ ...careerForm, slug: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldTitle')}</label>
+              <input
+                required
+                value={careerForm.title}
+                onChange={(e) => setCareerForm({ ...careerForm, title: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldArea')}</label>
+              <input
+                required
+                value={careerForm.area}
+                onChange={(e) => setCareerForm({ ...careerForm, area: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldEntryRole')}</label>
+              <input
+                value={careerForm.entryRole}
+                onChange={(e) => setCareerForm({ ...careerForm, entryRole: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldTargetOutcome')}</label>
+              <input
+                value={careerForm.targetOutcome}
+                onChange={(e) => setCareerForm({ ...careerForm, targetOutcome: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>{t('careers.fieldWeeks')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={104}
+                  value={careerForm.estimatedWeeks}
+                  onChange={(e) => setCareerForm({ ...careerForm, estimatedWeeks: Number(e.target.value) })}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>{t('careers.fieldOrder')}</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={careerForm.order}
+                  onChange={(e) => setCareerForm({ ...careerForm, order: Number(e.target.value) })}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>{t('careers.fieldDescription')}</label>
+            <textarea
+              rows={2}
+              value={careerForm.description}
+              onChange={(e) => setCareerForm({ ...careerForm, description: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>{t('careers.fieldVacancyIds')}</label>
+              <input
+                value={careerForm.sbVacancyIds}
+                onChange={(e) => setCareerForm({ ...careerForm, sbVacancyIds: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldDepartments')}</label>
+              <input
+                value={careerForm.sbDepartments}
+                onChange={(e) => setCareerForm({ ...careerForm, sbDepartments: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t('careers.fieldKeywords')}</label>
+              <input
+                value={careerForm.sbJobTitleKeywords}
+                onChange={(e) => setCareerForm({ ...careerForm, sbJobTitleKeywords: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-white/80 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={careerForm.published}
+                onChange={(e) => setCareerForm({ ...careerForm, published: e.target.checked })}
+                className="rounded border-slate-300"
+              />
+              {t('careers.fieldPublished')}
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCareerForm(null)}
+                className="cursor-pointer px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-medium text-slate-700 dark:text-white/80"
+              >
+                {t('careers.cancelButton')}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="cursor-pointer px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white text-xs font-semibold"
+              >
+                {saving ? t('careers.saving') : t('careers.saveButton')}
+              </button>
+            </div>
+          </div>
+        </form>
       )}
 
       {loading ? (
@@ -303,27 +1007,43 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
-                      {career.area}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-white/50">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300 truncate">
+                        {career.area}
+                      </span>
+                      {!career.published && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">
+                          <Lock className="w-2.5 h-2.5" />
+                          {t('careers.privateBadge')}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-white/50 shrink-0">
                       <Clock className="w-3 h-3" /> {t('careers.weeksShort', { count: career.estimatedWeeks })}
                     </span>
                   </div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">{career.title}</h2>
-                  <div className="mt-3 flex items-center gap-3 text-xs text-slate-500 dark:text-white/55">
+                  <div className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-white/55">
                     <span>{t('careers.stagesCount', { count: career.stageCount })}</span>
-                    <span>·</span>
+                    <span>•</span>
                     <span>{t('careers.coursesCount', { count: career.courseCount })}</span>
-                    <span>·</span>
+                    <span>•</span>
                     <span>{t('careers.activitiesCount', { count: career.activityCount })}</span>
                   </div>
                   {currentUser && (
-                    <div className="mt-3 h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className="h-full bg-cyan-500 transition-all"
-                        style={{ width: `${career.progress.progressPercent}%` }}
-                      />
+                    <div className="mt-3 space-y-1">
+                      <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                        <div
+                          className="h-full bg-cyan-500 transition-all"
+                          style={{ width: `${career.progress.progressPercent}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white/50">
+                        <span>{career.progress.progressPercent}%</span>
+                        <span>
+                          {t('careers.journeyRemainingVideos', { count: career.journey.totalRemainingVideos })}
+                        </span>
+                      </div>
                     </div>
                   )}
                 </button>
@@ -340,6 +1060,12 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                       <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-medium">
                         {selectedCareer.area}
                       </span>
+                      {!selectedCareer.published && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+                          <Lock className="w-3 h-3" />
+                          {t('careers.privateBadge')}
+                        </span>
+                      )}
                       <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-white/70">
                         {t('careers.entryLabel', { role: selectedCareer.entryRole })}
                       </span>
@@ -376,130 +1102,764 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     )}
+
+                    {isAdmin && (
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditCareer(selectedCareer)}
+                          className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-[11px] font-medium text-slate-700 dark:text-white/80 hover:border-cyan-500/40"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          {t('careers.editButton')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStageForm({
+                              careerId: selectedCareer.id,
+                              stageId: null,
+                              title: '',
+                              description: '',
+                              stageType: 'FORMATION',
+                              estimatedWeeks: 3,
+                              order: selectedCareer.stages.length + 1,
+                            })
+                          }
+                          className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-[11px] font-medium text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20"
+                        >
+                          <Plus className="w-3 h-3" />
+                          {t('careers.addStageButton')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCareer(selectedCareer)}
+                          disabled={saving}
+                          className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/10"
+                          title={t('careers.deleteButton')}
+                          aria-label={t('careers.deleteButton')}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                {selectedCareer.stages.map((stage) => (
-                  <div
-                    key={stage.id}
-                    className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-5 space-y-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
+              {/* Hero Journey / "Estás aquí / Cuánto falta" */}
+              <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/10 via-white to-emerald-500/5 dark:from-cyan-500/10 dark:via-slate-900/60 dark:to-emerald-500/10 p-5 sm:p-6 space-y-4">
+                {selectedCareer.journey.isCompleted ? (
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                        {t('careers.journeyCompletedTitle')}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-white/65">
+                        {t('careers.journeyCompletedDesc')}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="w-6 h-6 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold inline-flex items-center justify-center">
-                            {stage.order}
-                          </span>
-                          <span className="uppercase tracking-wider font-semibold text-slate-500 dark:text-white/50">
-                            {t(`careers.stageTypes.${stage.stageType}`, stage.stageType)}
-                          </span>
-                          <span className="text-slate-400 dark:text-white/40">
-                            · {t('careers.weeksShort', { count: stage.estimatedWeeks })}
-                          </span>
-                        </div>
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{stage.title}</h3>
-                        {stage.description && (
-                          <p className="text-sm text-slate-600 dark:text-white/60">{stage.description}</p>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-cyan-500/20 text-cyan-800 dark:text-cyan-200">
+                          <Flag className="w-3 h-3" />
+                          {t('careers.journeyHereBadge')}
+                        </span>
+                        {selectedCareer.journey.currentStage && (
+                          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                            {t('careers.journeyStageMeta', {
+                              order: selectedCareer.journey.currentStage.order,
+                              title: selectedCareer.journey.currentStage.title,
+                              percent: selectedCareer.journey.currentStage.progressPercent,
+                            })}
+                          </h3>
                         )}
+                      </div>
+
+                      <div className="text-xs font-medium text-slate-600 dark:text-white/70">
+                        {t('careers.journeyEstimatedWeeks', {
+                          count: selectedCareer.journey.estimatedWeeksRemaining,
+                        })}
                       </div>
                     </div>
 
-                    {stage.courses.length > 0 && (
-                      <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50 inline-flex items-center gap-1.5">
-                          <BookOpen className="w-3.5 h-3.5" /> {t('careers.stageCourses')}
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {stage.courses.map((course) => (
-                            <button
-                              key={course.id}
-                              type="button"
-                              onClick={() => onOpenCourseById(course.courseId)}
-                              className="cursor-pointer text-left rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] hover:border-cyan-500/40 p-3.5 transition-colors space-y-1.5"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-medium text-cyan-700 dark:text-cyan-300">
-                                  {course.required ? t('careers.required') : t('careers.optional')}
-                                </span>
-                                {currentUser && (
-                                  <span className="text-[11px] text-slate-500 dark:text-white/50">
-                                    {course.progressPercent}%
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-sm font-medium text-slate-900 dark:text-white leading-snug">
-                                {course.title}
-                              </p>
-                              {course.note && (
-                                <p className="text-xs text-slate-500 dark:text-white/50">{course.note}</p>
-                              )}
-                            </button>
-                          ))}
-                        </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] px-3 py-2">
+                        <p className="text-lg font-semibold text-slate-900 dark:text-white">
+                          {selectedCareer.journey.totalRemainingCourses}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-white/55">
+                          {t('careers.journeyRemainingCourses', {
+                            count: selectedCareer.journey.totalRemainingCourses,
+                          })}
+                        </p>
                       </div>
-                    )}
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] px-3 py-2">
+                        <p className="text-lg font-semibold text-slate-900 dark:text-white">
+                          {selectedCareer.journey.totalRemainingVideos}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-white/55">
+                          {t('careers.journeyRemainingVideos', {
+                            count: selectedCareer.journey.totalRemainingVideos,
+                          })}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] px-3 py-2">
+                        <p className="text-lg font-semibold text-slate-900 dark:text-white">
+                          {selectedCareer.journey.totalRemainingActivities}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-white/55">
+                          {t('careers.journeyRemainingActivities', {
+                            count: selectedCareer.journey.totalRemainingActivities,
+                          })}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] px-3 py-2">
+                        <p className="text-lg font-semibold text-cyan-700 dark:text-cyan-300">
+                          {selectedCareer.progress.progressPercent}%
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-white/55">
+                          {selectedCareer.progress.completedRequiredItems} /{' '}
+                          {selectedCareer.progress.totalRequiredItems}
+                        </p>
+                      </div>
+                    </div>
 
-                    {stage.activities.length > 0 && (
-                      <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50 inline-flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5" /> {t('careers.stageActivities')}
-                        </h4>
-                        <div className="space-y-2">
-                          {stage.activities.map((act) => {
-                            const done =
-                              act.completion.status === 'SUBMITTED' || act.completion.status === 'VERIFIED';
-                            return (
-                              <div
-                                key={act.id}
-                                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-3.5 flex items-start gap-3"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      {selectedCareer.journey.nextCourse && (
+                        <div className="rounded-xl border border-cyan-500/25 bg-white/90 dark:bg-slate-950/40 p-3.5 flex flex-col justify-between gap-2">
+                          <div className="space-y-1">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                              {t('careers.journeyNextCourse')}
+                            </p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                              {selectedCareer.journey.nextCourse.title}
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-white/55">
+                              {t('careers.journeyVideosLeft', {
+                                count: selectedCareer.journey.nextCourse.remainingVideos,
+                              })}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenCourseById(selectedCareer.journey.nextCourse!.courseId)}
+                            className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold"
+                          >
+                            {t('careers.journeyOpenNextCourse')}
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {selectedCareer.journey.nextActivity && (
+                        <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-slate-950/40 p-3.5 space-y-1">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                            {t('careers.journeyNextActivity')}
+                          </p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                            {selectedCareer.journey.nextActivity.title}
+                          </p>
+                          {selectedCareer.journey.nextActivity.deliverable && (
+                            <p className="text-xs text-slate-500 dark:text-white/55">
+                              {t('careers.deliverableLabel', {
+                                text: selectedCareer.journey.nextActivity.deliverable,
+                              })}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {selectedCareer.journey.nextStage && (
+                      <p className="text-xs text-slate-600 dark:text-white/60">
+                        {t('careers.journeyNextStage', {
+                          order: selectedCareer.journey.nextStage.order,
+                          title: selectedCareer.journey.nextStage.title,
+                        })}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Admin Stage Form */}
+              {isAdmin && stageForm && stageForm.careerId === selectedCareer.id && (
+                <form
+                  onSubmit={handleSubmitStage}
+                  className="rounded-2xl border border-cyan-500/40 bg-white dark:bg-slate-900/60 p-5 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {stageForm.stageId ? t('careers.editStageTitle') : t('careers.newStageTitle')}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setStageForm(null)}
+                      className="cursor-pointer text-slate-500 hover:text-slate-800 dark:text-white/50"
+                      aria-label={t('careers.cancelButton')}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className={labelClass}>{t('careers.fieldTitle')}</label>
+                      <input
+                        required
+                        value={stageForm.title}
+                        onChange={(e) => setStageForm({ ...stageForm, title: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>{t('careers.fieldStageType')}</label>
+                      <select
+                        value={stageForm.stageType}
+                        onChange={(e) => setStageForm({ ...stageForm, stageType: e.target.value as StageType })}
+                        className={inputClass}
+                      >
+                        {STAGE_TYPES.map((st) => (
+                          <option key={st} value={st}>
+                            {t(`careers.stageTypes.${st}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className={labelClass}>{t('careers.fieldWeeks')}</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={52}
+                          value={stageForm.estimatedWeeks}
+                          onChange={(e) => setStageForm({ ...stageForm, estimatedWeeks: Number(e.target.value) })}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>{t('careers.fieldOrder')}</label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={stageForm.order}
+                          onChange={(e) => setStageForm({ ...stageForm, order: Number(e.target.value) })}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t('careers.fieldDescription')}</label>
+                    <textarea
+                      rows={2}
+                      value={stageForm.description}
+                      onChange={(e) => setStageForm({ ...stageForm, description: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStageForm(null)}
+                      className="cursor-pointer px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-xs font-medium text-slate-700 dark:text-white/80"
+                    >
+                      {t('careers.cancelButton')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="cursor-pointer px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold disabled:opacity-60"
+                    >
+                      {t('careers.saveButton')}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Connected Vertical Timeline ("Camino") */}
+              <div className="relative space-y-5">
+                {selectedCareer.stages.map((stage, idx) => {
+                  const isLast = idx === selectedCareer.stages.length - 1;
+                  return (
+                    <div key={stage.id} className="relative pl-11 sm:pl-12">
+                      {!isLast && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-[17px] top-9 bottom-[-22px] w-0.5 ${
+                            stage.status === 'COMPLETED'
+                              ? 'bg-emerald-500/60'
+                              : 'bg-slate-200 dark:bg-white/15'
+                          }`}
+                        />
+                      )}
+                      <span
+                        className={`absolute left-0 top-1.5 w-9 h-9 rounded-full border-2 font-semibold text-sm inline-flex items-center justify-center transition-all ${stageNodeClass(
+                          stage.status,
+                        )}`}
+                      >
+                        {stage.status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4" /> : stage.order}
+                      </span>
+
+                      <div
+                        className={`rounded-2xl border bg-white dark:bg-white/[0.02] p-5 space-y-4 ${
+                          stage.status === 'IN_PROGRESS'
+                            ? 'border-cyan-500/50 shadow-sm'
+                            : 'border-slate-200 dark:border-white/10'
+                        }`}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span
+                                className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${stageBadgeClass(
+                                  stage.status,
+                                )}`}
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleActivity(act)}
-                                  disabled={busyId === act.id}
-                                  className="cursor-pointer mt-0.5 shrink-0 text-cyan-600 dark:text-cyan-400 disabled:opacity-50"
-                                  title={done ? t('careers.markProgress') : t('careers.markDone')}
-                                >
-                                  {done ? (
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                                  ) : (
-                                    <Circle className="w-5 h-5 text-slate-400 dark:text-white/35" />
-                                  )}
-                                </button>
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <p
-                                      className={`text-sm font-medium ${
-                                        done
-                                          ? 'line-through text-slate-400 dark:text-white/40'
-                                          : 'text-slate-900 dark:text-white'
-                                      }`}
+                                {t(`careers.stageStatuses.${stage.status}`)}
+                              </span>
+                              <span className="uppercase tracking-wider font-semibold text-slate-500 dark:text-white/50">
+                                {t(`careers.stageTypes.${stage.stageType}`, stage.stageType)}
+                              </span>
+                              <span className="text-slate-400 dark:text-white/40">
+                                • {t('careers.weeksShort', { count: stage.estimatedWeeks })}
+                              </span>
+                            </div>
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{stage.title}</h3>
+                            {stage.description && (
+                              <p className="text-sm text-slate-600 dark:text-white/60">{stage.description}</p>
+                            )}
+                          </div>
+
+                          {isAdmin && (
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setStageForm({
+                                    careerId: selectedCareer.id,
+                                    stageId: stage.id,
+                                    title: stage.title,
+                                    description: stage.description,
+                                    stageType: stage.stageType,
+                                    estimatedWeeks: stage.estimatedWeeks,
+                                    order: stage.order,
+                                  })
+                                }
+                                className="cursor-pointer p-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-slate-600 dark:text-white/70 hover:border-cyan-500/40"
+                                title={t('careers.editButton')}
+                                aria-label={t('careers.editButton')}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStage(stage)}
+                                className="cursor-pointer p-1.5 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10"
+                                title={t('careers.deleteButton')}
+                                aria-label={t('careers.deleteButton')}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-white/55">
+                            <span>{stage.progressPercent}%</span>
+                            <span>
+                              {t('careers.stageRemaining', {
+                                videos: stage.remainingVideos,
+                                activities: stage.remainingActivities,
+                              })}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full transition-all ${
+                                stage.status === 'COMPLETED' ? 'bg-emerald-500' : 'bg-cyan-500'
+                              }`}
+                              style={{ width: `${stage.progressPercent}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Courses in Stage */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50 inline-flex items-center gap-1.5">
+                              <BookOpen className="w-3.5 h-3.5" /> {t('careers.stageCourses')}
+                            </h4>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLinkCourseForm({
+                                    stageId: stage.id,
+                                    courseId: catalogCourses[0]?.id || '',
+                                    order: stage.courses.length + 1,
+                                    required: true,
+                                    note: '',
+                                  })
+                                }
+                                className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-[11px] font-medium text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20"
+                              >
+                                <Plus className="w-3 h-3" />
+                                {t('careers.linkCourseButton')}
+                              </button>
+                            )}
+                          </div>
+
+                          {isAdmin && linkCourseForm && linkCourseForm.stageId === stage.id && (
+                            <form
+                              onSubmit={handleSubmitLinkCourse}
+                              className="rounded-xl border border-cyan-500/35 bg-cyan-500/5 p-3.5 space-y-3"
+                            >
+                              {catalogCourses.length === 0 ? (
+                                <p className="text-xs text-slate-600 dark:text-white/60">
+                                  {t('careers.noCoursesAvailable')}
+                                </p>
+                              ) : (
+                                <>
+                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <select
+                                      required
+                                      value={linkCourseForm.courseId}
+                                      onChange={(e) =>
+                                        setLinkCourseForm({ ...linkCourseForm, courseId: e.target.value })
+                                      }
+                                      className={`${inputClass} sm:col-span-2`}
                                     >
-                                      {act.title}
-                                    </p>
-                                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-white/60">
-                                      {t(`careers.activityTypes.${act.activityType}`, act.activityType)}
-                                    </span>
+                                      <option value="">{t('careers.selectCoursePlaceholder')}</option>
+                                      {catalogCourses.map((opt) => (
+                                        <option key={opt.id} value={opt.id}>
+                                          {opt.title}
+                                          {opt.published ? '' : ` (${t('careers.unpublishedCourse')})`}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      value={linkCourseForm.order}
+                                      onChange={(e) =>
+                                        setLinkCourseForm({ ...linkCourseForm, order: Number(e.target.value) })
+                                      }
+                                      className={inputClass}
+                                      aria-label={t('careers.fieldOrder')}
+                                    />
                                   </div>
-                                  {act.description && (
-                                    <p className="text-xs text-slate-600 dark:text-white/60">{act.description}</p>
-                                  )}
-                                  {act.deliverable && (
-                                    <p className="text-xs text-cyan-700 dark:text-cyan-300">
-                                      {t('careers.deliverableLabel', { text: act.deliverable })}
+                                  <input
+                                    value={linkCourseForm.note}
+                                    onChange={(e) =>
+                                      setLinkCourseForm({ ...linkCourseForm, note: e.target.value })
+                                    }
+                                    placeholder={t('careers.fieldCourseNote')}
+                                    className={inputClass}
+                                  />
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-white/80 cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={linkCourseForm.required}
+                                        onChange={(e) =>
+                                          setLinkCourseForm({ ...linkCourseForm, required: e.target.checked })
+                                        }
+                                      />
+                                      {t('careers.fieldRequired')}
+                                    </label>
+                                    <div className="flex gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setLinkCourseForm(null)}
+                                        className="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/15 text-xs"
+                                      >
+                                        {t('careers.cancelButton')}
+                                      </button>
+                                      <button
+                                        type="submit"
+                                        disabled={saving || !linkCourseForm.courseId}
+                                        className="cursor-pointer px-3 py-1 rounded-lg bg-cyan-600 text-white text-xs font-semibold disabled:opacity-60"
+                                      >
+                                        {t('careers.saveButton')}
+                                      </button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                            </form>
+                          )}
+
+                          {stage.courses.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {stage.courses.map((course) => (
+                                <div
+                                  key={course.id}
+                                  className="group relative rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] hover:border-cyan-500/40 p-3.5 transition-colors space-y-1.5"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenCourseById(course.courseId)}
+                                    className="cursor-pointer w-full text-left space-y-1.5"
+                                  >
+                                    <div className="flex items-center justify-between gap-2 pr-6">
+                                      <span className="text-[11px] font-medium text-cyan-700 dark:text-cyan-300">
+                                        {course.required ? t('careers.required') : t('careers.optional')}
+                                      </span>
+                                      {currentUser && (
+                                        <span className="text-[11px] text-slate-500 dark:text-white/50">
+                                          {course.progressPercent}%
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-sm font-medium text-slate-900 dark:text-white leading-snug">
+                                      {course.title}
                                     </p>
+                                    <p className="text-[11px] text-slate-500 dark:text-white/50">
+                                      {t('careers.courseLessonsProgress', {
+                                        done: course.completedVideos,
+                                        total: course.videoCount,
+                                      })}
+                                    </p>
+                                    {course.note && (
+                                      <p className="text-xs text-slate-500 dark:text-white/50">{course.note}</p>
+                                    )}
+                                  </button>
+
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleUnlinkCourse(stage.id, course.courseId)}
+                                      className="cursor-pointer absolute top-2.5 right-2.5 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
+                                      title={t('careers.unlinkCourse')}
+                                      aria-label={t('careers.unlinkCourse')}
+                                    >
+                                      <Unlink className="w-3.5 h-3.5" />
+                                    </button>
                                   )}
                                 </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Activities in Stage */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50 inline-flex items-center gap-1.5">
+                              <ShieldCheck className="w-3.5 h-3.5" /> {t('careers.stageActivities')}
+                            </h4>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActivityForm({
+                                    stageId: stage.id,
+                                    activityId: null,
+                                    title: '',
+                                    description: '',
+                                    deliverable: '',
+                                    activityType: 'INTERNAL_TASK',
+                                    externalRef: '',
+                                    required: true,
+                                    order: stage.activities.length + 1,
+                                  })
+                                }
+                                className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-[11px] font-medium text-emerald-800 dark:text-emerald-200 hover:bg-emerald-500/20"
+                              >
+                                <Plus className="w-3 h-3" />
+                                {t('careers.addActivityButton')}
+                              </button>
+                            )}
+                          </div>
+
+                          {isAdmin && activityForm && activityForm.stageId === stage.id && (
+                            <form
+                              onSubmit={handleSubmitActivity}
+                              className="rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-3.5 space-y-2.5"
+                            >
+                              <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                                {activityForm.activityId
+                                  ? t('careers.editActivityTitle')
+                                  : t('careers.newActivityTitle')}
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <input
+                                  required
+                                  value={activityForm.title}
+                                  onChange={(e) => setActivityForm({ ...activityForm, title: e.target.value })}
+                                  placeholder={t('careers.fieldTitle')}
+                                  className={`${inputClass} sm:col-span-2`}
+                                />
+                                <select
+                                  value={activityForm.activityType}
+                                  onChange={(e) =>
+                                    setActivityForm({
+                                      ...activityForm,
+                                      activityType: e.target.value as ActivityType,
+                                    })
+                                  }
+                                  className={inputClass}
+                                >
+                                  {ACTIVITY_TYPES.map((at) => (
+                                    <option key={at} value={at}>
+                                      {t(`careers.activityTypes.${at}`)}
+                                    </option>
+                                  ))}
+                                </select>
                               </div>
-                            );
-                          })}
+                              <textarea
+                                rows={2}
+                                value={activityForm.description}
+                                onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })}
+                                placeholder={t('careers.fieldDescription')}
+                                className={inputClass}
+                              />
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input
+                                  value={activityForm.deliverable}
+                                  onChange={(e) => setActivityForm({ ...activityForm, deliverable: e.target.value })}
+                                  placeholder={t('careers.fieldDeliverable')}
+                                  className={inputClass}
+                                />
+                                <input
+                                  value={activityForm.externalRef}
+                                  onChange={(e) => setActivityForm({ ...activityForm, externalRef: e.target.value })}
+                                  placeholder={t('careers.fieldExternalRef')}
+                                  className={inputClass}
+                                />
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-white/80 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={activityForm.required}
+                                    onChange={(e) =>
+                                      setActivityForm({ ...activityForm, required: e.target.checked })
+                                    }
+                                  />
+                                  {t('careers.fieldRequired')}
+                                </label>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActivityForm(null)}
+                                    className="cursor-pointer px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/15 text-xs"
+                                  >
+                                    {t('careers.cancelButton')}
+                                  </button>
+                                  <button
+                                    type="submit"
+                                    disabled={saving}
+                                    className="cursor-pointer px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold disabled:opacity-60"
+                                  >
+                                    {t('careers.saveButton')}
+                                  </button>
+                                </div>
+                              </div>
+                            </form>
+                          )}
+
+                          {stage.activities.length > 0 && (
+                            <div className="space-y-2">
+                              {stage.activities.map((act) => {
+                                const done =
+                                  act.completion.status === 'SUBMITTED' || act.completion.status === 'VERIFIED';
+                                return (
+                                  <div
+                                    key={act.id}
+                                    className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-3.5 flex items-start gap-3"
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleActivity(act)}
+                                      disabled={busyId === act.id}
+                                      className="cursor-pointer mt-0.5 shrink-0 text-cyan-600 dark:text-cyan-400 disabled:opacity-50"
+                                      title={done ? t('careers.markProgress') : t('careers.markDone')}
+                                    >
+                                      {done ? (
+                                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                                      ) : (
+                                        <Circle className="w-5 h-5 text-slate-400 dark:text-white/35" />
+                                      )}
+                                    </button>
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <p
+                                          className={`text-sm font-medium ${
+                                            done
+                                              ? 'line-through text-slate-400 dark:text-white/40'
+                                              : 'text-slate-900 dark:text-white'
+                                          }`}
+                                        >
+                                          {act.title}
+                                        </p>
+                                        <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-white/60">
+                                          {t(`careers.activityTypes.${act.activityType}`, act.activityType)}
+                                        </span>
+                                      </div>
+                                      {act.description && (
+                                        <p className="text-xs text-slate-600 dark:text-white/60">{act.description}</p>
+                                      )}
+                                      {act.deliverable && (
+                                        <p className="text-xs text-cyan-700 dark:text-cyan-300">
+                                          {t('careers.deliverableLabel', { text: act.deliverable })}
+                                        </p>
+                                      )}
+                                    </div>
+                                    {isAdmin && (
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setActivityForm({
+                                              stageId: stage.id,
+                                              activityId: act.id,
+                                              title: act.title,
+                                              description: act.description,
+                                              deliverable: act.deliverable || '',
+                                              activityType: act.activityType,
+                                              externalRef: act.externalRef || '',
+                                              required: act.required,
+                                              order: act.order,
+                                            })
+                                          }
+                                          className="cursor-pointer p-1 rounded-md text-slate-400 hover:text-cyan-500"
+                                          title={t('careers.editButton')}
+                                          aria-label={t('careers.editButton')}
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteActivity(act)}
+                                          className="cursor-pointer p-1 rounded-md text-slate-400 hover:text-rose-500"
+                                          title={t('careers.deleteButton')}
+                                          aria-label={t('careers.deleteButton')}
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       </div>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             </section>
           )}

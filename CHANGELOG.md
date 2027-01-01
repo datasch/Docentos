@@ -12,6 +12,24 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.3.0] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Constructor visual de carreras y tramos en `/careers` (ADMIN).** Permite crear, editar y eliminar carreras, agregar/editar/eliminar etapas o tramos, agrupar cursos reales de DocentOS desde un selector (con orden, obligatoriedad y nota), desvincular cursos y gestionar actividades/entregables internos. Incluye botones de 1 clic para cargar las 6 carreras base (`POST /api/admin/careers/seed-defaults`) y aprovisionar el curso privado de Medicina Veterinaria para `averson@giantucchi.com` (`POST /api/admin/careers/seed-averson-veterinaria`).
+- **Rastreador visual del camino («Estás aquí / Cuánto falta»).** Tarjeta superior con la etapa actual, porcentaje de avance, lecciones/cursos/actividades pendientes, semanas estimadas restantes, botón directo al siguiente curso y vista previa del próximo tramo. Timeline vertical conectado con nodos por estado (`COMPLETED`, `IN_PROGRESS`, `NEXT`, `UPCOMING`) y barras de progreso por etapa.
+- **3 nuevas rutas solicitadas en `server/careerSeeds.ts` (6 totales).** Se incorporan `desarrollador-full-stack` (*Ruta del Desarrollador Full Stack*), `arquitectura-de-datos` (*Ruta de Arquitectura de Datos*) e `ingenieria-ciencia-datos-ia` (*Ruta de Ingeniería de Ciencia de Datos e IA*), además de `mentee-talento-humano`, `mentee-ciberseguridad` y `mentee-marketing-operaciones`.
+- **Curso y ruta estrictamente privados de Medicina Veterinaria (UNMSM Área C / UNFV) para `averson@giantucchi.com`.** Módulo `server/privateCourses.ts` y CLI `scripts/seed-averson-veterinaria.ts` con 6 fases completas, 26 temas y 8 actividades. Se crea oculto (`published: false`, `openToAllRegistered: false`, `isDemo: false`) y sin contraseña hardcodeada (`passwordHash: null` si el usuario es nuevo).
+- **Nuevos endpoints de gestión y seed.** `DELETE /api/admin/careers/:id`, `PUT`/`DELETE /api/admin/careers/stages/:stageId`, `DELETE /api/admin/careers/stages/:stageId/courses/:courseId`, `PUT`/`DELETE /api/admin/careers/activities/:activityId`, `POST /api/admin/careers/seed-defaults` y `POST /api/admin/careers/seed-averson-veterinaria`.
+- **5 nuevas herramientas en el MCP exclusivo del CEO (`mcp/docentos_mcp.py`, 35 en total).** `docentos_create_career_stage`, `docentos_link_career_course`, `docentos_create_career_activity`, `docentos_seed_default_careers` y `docentos_provision_averson_veterinaria`, todas protegidas por `require_ceo()` (*fail-closed*).
+- **Paridad i18n en los 5 idiomas (`es`, `en`, `fr`, `it`, `pt`).** Todas las etiquetas del constructor visual y del rastreador de progreso.
+
+### Security
+
+- **Aislamiento estricto de cursos y rutas no publicadas.** `GET /api/courses` y `listCareerPaths()` solo muestran elementos con `published: false` a `ADMIN` o a usuarios con matrícula `ACTIVE`/`COMPLETED` vigente. `GET /api/courses/:courseId` y `getCareerPathByIdOrSlug()` devuelven `404` a cualquier otro usuario o visitante.
+
 ## [2.2.0] - 2027-01-01
 
 **Migra el esquema de base de datos** (`20270101120000_career_paths`).

@@ -25,10 +25,10 @@ Variables de entorno **o** archivos privados (`chmod 600`) dentro de `~/.giantuc
 | `SUPABASE_URL` | `sb_url` | Defecto: `https://sb.giantucchi.com` |
 | `SUPABASE_SERVICE_ROLE_KEY` | `sb_service_role` | Lectura de mentorías (`public`) y postulaciones `nextgen` (`talent_human`) |
 
-## Herramientas disponibles (30)
+## Herramientas disponibles (35)
 
 - **Estado y sesión:** `docentos_status`, `docentos_auth_me`.
 - **Cursos, módulos, lecciones y exámenes:** `docentos_list_courses`, `docentos_get_course`, `docentos_verify_certificate`, `docentos_admin_metrics`, `docentos_create_course`, `docentos_create_module`, `docentos_add_video`, `docentos_list_quizzes`, `docentos_get_module_quiz`.
 - **Alumnos, matrículas y mentoría:** `docentos_list_users`, `docentos_list_enrollments`, `docentos_upsert_enrollment`, `docentos_integration_enroll`, `docentos_mentor_overview`, `docentos_resolve_access_request`.
 - **Actividades en vivo, notificaciones y feedback:** `docentos_list_meetings`, `docentos_create_meeting`, `docentos_toggle_meeting_live`, `docentos_notifications`, `docentos_listening_and_nps`, `docentos_audit_logs`.
-- **Carreras / Rutas + `sb.giantucchi.com` (`nextgen` y mentorías):** `docentos_list_careers`, `docentos_get_career`, `docentos_create_career`, `docentos_sync_careers_from_sb`, `docentos_sb_mentorships`, `docentos_sb_nextgen_applications`, `docentos_career_pipeline`.
+- **Carreras / Rutas + cursos privados + `sb.giantucchi.com`:** `docentos_list_careers`, `docentos_get_career`, `docentos_create_career`, `docentos_create_career_stage`, `docentos_link_career_course`, `docentos_create_career_activity`, `docentos_seed_default_careers`, `docentos_provision_averson_veterinaria`, `docentos_sync_careers_from_sb`, `docentos_sb_mentorships`, `docentos_sb_nextgen_applications`, `docentos_career_pipeline`.

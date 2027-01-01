@@ -31,6 +31,8 @@ export const createCareerStageSchema = z.object({
   order: z.number().int().min(0).max(100).optional(),
 });
 
+export const updateCareerStageSchema = createCareerStageSchema.partial();
+
 export const linkStageCourseSchema = z.object({
   courseId: z.string().trim().min(1),
   order: z.number().int().min(0).max(100).optional(),
@@ -47,6 +49,8 @@ export const createCareerActivitySchema = z.object({
   required: z.boolean().optional().default(true),
   order: z.number().int().min(0).max(100).optional(),
 });
+
+export const updateCareerActivitySchema = createCareerActivitySchema.partial();
 
 export const updateActivityProgressSchema = z.object({
   status: z.enum(CAREER_ACTIVITY_STATUSES),
@@ -90,8 +94,23 @@ const CAREER_INCLUDE = {
 };
 
 export async function listCareerPaths(options: { includeUnpublished?: boolean; userId?: string } = {}) {
+  const whereClause = options.includeUnpublished
+    ? {}
+    : options.userId
+      ? {
+          OR: [
+            { published: true },
+            {
+              enrollments: {
+                some: { userId: options.userId, status: { in: ['ACTIVE', 'COMPLETED'] } },
+              },
+            },
+          ],
+        }
+      : { published: true };
+
   const careers = await prisma.careerPath.findMany({
-    where: options.includeUnpublished ? {} : { published: true },
+    where: whereClause,
     orderBy: [{ order: 'asc' }, { title: 'asc' }],
     include: CAREER_INCLUDE,
   });
@@ -126,11 +145,19 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
   const career = await prisma.careerPath.findFirst({
     where: {
       OR: [{ id: idOrSlug }, { slug: idOrSlug }],
-      ...(options.includeUnpublished ? {} : { published: true }),
     },
     include: CAREER_INCLUDE,
   });
   if (!career) return null;
+
+  if (!career.published && !options.includeUnpublished) {
+    if (!options.userId) return null;
+    const priv = await prisma.userCareerEnrollment.findUnique({
+      where: { userId_careerPathId: { userId: options.userId, careerPathId: career.id } },
+      select: { status: true },
+    });
+    if (!priv || !['ACTIVE', 'COMPLETED'].includes(priv.status)) return null;
+  }
 
   if (!options.userId) {
     return decorateCareer(career, new Set(), new Map(), null);
@@ -159,7 +186,7 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
   );
 }
 
-function decorateCareer(
+export function decorateCareer(
   career: any,
   completedVideoIds: Set<string>,
   completionMap: Map<string, { status: string; evidenceUrl: string | null; notes: string | null; completedAt: Date | null }>,
@@ -169,17 +196,35 @@ function decorateCareer(
   let completedItems = 0;
   let courseCount = 0;
   let activityCount = 0;
+  let totalRemainingVideos = 0;
+  let totalRemainingCourses = 0;
+  let totalRemainingActivities = 0;
+  let estimatedWeeksRemaining = 0;
 
-  const stages = (career.stages || []).map((stage: any) => {
+  const rawStages = (career.stages || []).map((stage: any) => {
+    let stageReqTotal = 0;
+    let stageReqDone = 0;
+    let stageRemVideos = 0;
+    let stageRemCourses = 0;
+    let stageRemActivities = 0;
+
     const courses = (stage.courses || []).map((link: any) => {
       courseCount += 1;
       const videoIds: string[] = (link.course?.modules || []).flatMap((m: any) => (m.videos || []).map((v: any) => v.id));
       const completedVideos = videoIds.filter((id) => completedVideoIds.has(id)).length;
+      const remainingVideos = Math.max(0, videoIds.length - completedVideos);
       const progressPercent = videoIds.length > 0 ? Math.round((completedVideos / videoIds.length) * 100) : 0;
       const isDone = videoIds.length > 0 && completedVideos === videoIds.length;
       if (link.required) {
         totalItems += 1;
-        if (isDone) completedItems += 1;
+        stageReqTotal += 1;
+        if (isDone) {
+          completedItems += 1;
+          stageReqDone += 1;
+        } else {
+          stageRemCourses += 1;
+          stageRemVideos += remainingVideos;
+        }
       }
       return {
         id: link.id,
@@ -195,7 +240,9 @@ function decorateCareer(
         moduleCount: (link.course?.modules || []).length,
         videoCount: videoIds.length,
         completedVideos,
+        remainingVideos,
         progressPercent,
+        isCompleted: isDone,
       };
     });
 
@@ -203,9 +250,16 @@ function decorateCareer(
       activityCount += 1;
       const comp = completionMap.get(act.id);
       const status = comp?.status || 'PENDING';
+      const isDone = status === 'SUBMITTED' || status === 'VERIFIED';
       if (act.required) {
         totalItems += 1;
-        if (status === 'SUBMITTED' || status === 'VERIFIED') completedItems += 1;
+        stageReqTotal += 1;
+        if (isDone) {
+          completedItems += 1;
+          stageReqDone += 1;
+        } else {
+          stageRemActivities += 1;
+        }
       }
       return {
         id: act.id,
@@ -225,6 +279,17 @@ function decorateCareer(
       };
     });
 
+    const stageProgressPercent = stageReqTotal > 0 ? Math.round((stageReqDone / stageReqTotal) * 100) : 0;
+    const isStageComplete = stageReqTotal > 0 && stageReqDone === stageReqTotal;
+
+    totalRemainingVideos += stageRemVideos;
+    totalRemainingCourses += stageRemCourses;
+    totalRemainingActivities += stageRemActivities;
+    if (!isStageComplete) {
+      const remRatio = stageReqTotal > 0 ? (stageReqTotal - stageReqDone) / stageReqTotal : 1;
+      estimatedWeeksRemaining += Math.max(0.5, Number((stage.estimatedWeeks * remRatio).toFixed(1)));
+    }
+
     return {
       id: stage.id,
       order: stage.order,
@@ -232,10 +297,85 @@ function decorateCareer(
       description: stage.description,
       stageType: stage.stageType,
       estimatedWeeks: stage.estimatedWeeks,
+      progressPercent: stageProgressPercent,
+      isCompleted: isStageComplete,
+      remainingCourses: stageRemCourses,
+      remainingVideos: stageRemVideos,
+      remainingActivities: stageRemActivities,
       courses,
       activities,
     };
   });
+
+  // Calcular estado de recorrido por etapa (COMPLETED -> IN_PROGRESS -> NEXT -> UPCOMING)
+  let foundCurrent = false;
+  let foundNext = false;
+  const stages = rawStages.map((s: any) => {
+    let status: 'COMPLETED' | 'IN_PROGRESS' | 'NEXT' | 'UPCOMING' = 'UPCOMING';
+    if (s.isCompleted) {
+      status = 'COMPLETED';
+    } else if (!foundCurrent) {
+      status = 'IN_PROGRESS';
+      foundCurrent = true;
+    } else if (!foundNext) {
+      status = 'NEXT';
+      foundNext = true;
+    }
+    return { ...s, status };
+  });
+
+  const currentStage = stages.find((s: any) => s.status === 'IN_PROGRESS') || null;
+  const nextStage = stages.find((s: any) => s.status === 'NEXT') || null;
+
+  let nextCourse: {
+    courseId: string;
+    title: string;
+    stageTitle: string;
+    stageOrder: number;
+    remainingVideos: number;
+    note?: string | null;
+  } | null = null;
+
+  let nextActivity: {
+    id: string;
+    title: string;
+    stageTitle: string;
+    stageOrder: number;
+    deliverable: string | null;
+    activityType: string;
+  } | null = null;
+
+  for (const s of stages) {
+    if (!nextCourse) {
+      const pendingCourse = s.courses.find((c: any) => c.required && !c.isCompleted);
+      if (pendingCourse) {
+        nextCourse = {
+          courseId: pendingCourse.courseId,
+          title: pendingCourse.title,
+          stageTitle: s.title,
+          stageOrder: s.order,
+          remainingVideos: pendingCourse.remainingVideos,
+          note: pendingCourse.note,
+        };
+      }
+    }
+    if (!nextActivity) {
+      const pendingAct = s.activities.find(
+        (a: any) => a.required && a.completion.status !== 'SUBMITTED' && a.completion.status !== 'VERIFIED',
+      );
+      if (pendingAct) {
+        nextActivity = {
+          id: pendingAct.id,
+          title: pendingAct.title,
+          stageTitle: s.title,
+          stageOrder: s.order,
+          deliverable: pendingAct.deliverable,
+          activityType: pendingAct.activityType,
+        };
+      }
+    }
+    if (nextCourse && nextActivity) break;
+  }
 
   const progressPercent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
@@ -262,6 +402,36 @@ function decorateCareer(
       totalRequiredItems: totalItems,
       completedRequiredItems: completedItems,
       progressPercent,
+    },
+    journey: {
+      isCompleted: totalItems > 0 && completedItems === totalItems,
+      currentStage: currentStage
+        ? {
+            id: currentStage.id,
+            order: currentStage.order,
+            title: currentStage.title,
+            progressPercent: currentStage.progressPercent,
+            remainingCourses: currentStage.remainingCourses,
+            remainingVideos: currentStage.remainingVideos,
+            remainingActivities: currentStage.remainingActivities,
+            estimatedWeeks: currentStage.estimatedWeeks,
+          }
+        : null,
+      nextStage: nextStage
+        ? {
+            id: nextStage.id,
+            order: nextStage.order,
+            title: nextStage.title,
+            coursesCount: nextStage.courses.length,
+            activitiesCount: nextStage.activities.length,
+          }
+        : null,
+      nextCourse,
+      nextActivity,
+      totalRemainingCourses,
+      totalRemainingVideos,
+      totalRemainingActivities,
+      estimatedWeeksRemaining: Number(estimatedWeeksRemaining.toFixed(1)),
     },
     stages,
   };

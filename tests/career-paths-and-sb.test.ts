@@ -7,8 +7,14 @@ import {
   type CareerMatcher,
   type SbSnapshot,
 } from '../server/giantucchiSync.js';
-import { createCareerPathSchema, updateActivityProgressSchema } from '../server/careerService.js';
-import { GIANTUCCHI_CAREERS } from '../scripts/seed-careers.js';
+import { createCareerPathSchema, decorateCareer, updateActivityProgressSchema } from '../server/careerService.js';
+import { GIANTUCCHI_CAREERS } from '../server/careerSeeds.js';
+import {
+  AVERSON_CAREER_SLUG,
+  AVERSON_COURSE_ID,
+  AVERSON_EMAIL,
+  AVERSON_VETERINARIA_PHASES,
+} from '../server/privateCourses.js';
 
 const careers: CareerMatcher[] = GIANTUCCHI_CAREERS.map((c, idx) => ({
   id: `c-${idx + 1}`,
@@ -41,7 +47,7 @@ test('matchCareerPath matches active mentee by department and jobTitle', () => {
   );
   assert.equal(
     matchCareerPath(careers, { department: 'DATOS', text: 'Mentee en Arquitectura de Datos' })?.slug,
-    'mentee-arquitectura-datos',
+    'arquitectura-de-datos',
   );
   assert.equal(
     matchCareerPath(careers, { department: 'Operativo', text: 'Mentee ciberseguridad' })?.slug,
@@ -153,11 +159,144 @@ test('Zod validation enforces slug format and activity progress status', () => {
   assert.equal(updateActivityProgressSchema.safeParse({ status: 'INVALID' }).success, false);
 });
 
-test('GIANTUCCHI_CAREERS seed has unique slugs and covers Talento Humano', () => {
+test('GIANTUCCHI_CAREERS seed has unique slugs and covers all requested routes', () => {
   const slugs = new Set(GIANTUCCHI_CAREERS.map((c) => c.slug));
   assert.equal(slugs.size, GIANTUCCHI_CAREERS.length);
+  assert.equal(GIANTUCCHI_CAREERS.length, 6);
+  for (const requiredSlug of [
+    'mentee-talento-humano',
+    'desarrollador-full-stack',
+    'arquitectura-de-datos',
+    'ingenieria-ciencia-datos-ia',
+    'mentee-ciberseguridad',
+    'mentee-marketing-operaciones',
+  ]) {
+    assert.ok(slugs.has(requiredSlug), `missing slug: ${requiredSlug}`);
+  }
   const th = GIANTUCCHI_CAREERS.find((c) => c.slug === 'mentee-talento-humano');
   assert.ok(th);
   assert.ok(th.stages.length >= 4);
   assert.ok(th.sbVacancyIds.includes('vac_1789162895449_du0p'));
+});
+
+test('decorateCareer computes stage statuses, remaining counts, and journey next step', () => {
+  const mockCareer = {
+    id: 'cp1',
+    slug: 'demo-route',
+    title: 'Demo',
+    description: 'Demo route',
+    area: 'Tech',
+    entryRole: 'MENTEE',
+    targetOutcome: 'Colab',
+    sbVacancyIds: [],
+    sbDepartments: [],
+    sbJobTitleKeywords: [],
+    estimatedWeeks: 10,
+    published: true,
+    order: 1,
+    _count: { enrollments: 2 },
+    stages: [
+      {
+        id: 's1',
+        order: 1,
+        title: 'Stage 1',
+        description: '',
+        stageType: 'ONBOARDING',
+        estimatedWeeks: 2,
+        courses: [],
+        activities: [
+          { id: 'a1', order: 1, title: 'Act 1', description: '', deliverable: 'D1', activityType: 'INTERNAL_TASK', externalRef: null, required: true },
+        ],
+      },
+      {
+        id: 's2',
+        order: 2,
+        title: 'Stage 2',
+        description: '',
+        stageType: 'FORMATION',
+        estimatedWeeks: 4,
+        courses: [
+          {
+            id: 'sc1',
+            courseId: 'c1',
+            order: 1,
+            required: true,
+            note: 'Core',
+            course: {
+              id: 'c1',
+              title: 'SQL Basics',
+              description: '',
+              category: 'Data',
+              coverImage: '',
+              published: true,
+              modules: [{ id: 'm1', videos: [{ id: 'v1' }, { id: 'v2' }, { id: 'v3' }] }],
+            },
+          },
+        ],
+        activities: [
+          { id: 'a2', order: 1, title: 'Act 2', description: '', deliverable: 'D2', activityType: 'PROJECT', externalRef: null, required: true },
+        ],
+      },
+      {
+        id: 's3',
+        order: 3,
+        title: 'Stage 3',
+        description: '',
+        stageType: 'CERTIFICATION',
+        estimatedWeeks: 4,
+        courses: [],
+        activities: [
+          { id: 'a3', order: 1, title: 'Final', description: '', deliverable: 'D3', activityType: 'ASSESSMENT', externalRef: null, required: true },
+        ],
+      },
+    ],
+  };
+
+  const decorated = decorateCareer(
+    mockCareer,
+    new Set(['v1']),
+    new Map([['a1', { status: 'VERIFIED', evidenceUrl: null, notes: null, completedAt: null }]]),
+    null,
+  );
+
+  assert.equal(decorated.stages[0].status, 'COMPLETED');
+  assert.equal(decorated.stages[1].status, 'IN_PROGRESS');
+  assert.equal(decorated.stages[2].status, 'NEXT');
+  assert.equal(decorated.journey.isCompleted, false);
+  assert.equal(decorated.journey.currentStage?.id, 's2');
+  assert.equal(decorated.journey.nextStage?.id, 's3');
+  assert.equal(decorated.journey.nextCourse?.courseId, 'c1');
+  assert.equal(decorated.journey.nextCourse?.remainingVideos, 2);
+  assert.equal(decorated.journey.nextActivity?.id, 'a2');
+  assert.equal(decorated.journey.totalRemainingCourses, 1);
+  assert.equal(decorated.journey.totalRemainingVideos, 2);
+  assert.equal(decorated.journey.totalRemainingActivities, 2);
+  assert.equal(decorated.progress.completedRequiredItems, 1);
+  assert.equal(decorated.progress.totalRequiredItems, 4);
+
+  const finished = decorateCareer(
+    mockCareer,
+    new Set(['v1', 'v2', 'v3']),
+    new Map([
+      ['a1', { status: 'VERIFIED', evidenceUrl: null, notes: null, completedAt: null }],
+      ['a2', { status: 'SUBMITTED', evidenceUrl: null, notes: null, completedAt: null }],
+      ['a3', { status: 'VERIFIED', evidenceUrl: null, notes: null, completedAt: null }],
+    ]),
+    null,
+  );
+  assert.equal(finished.journey.isCompleted, true);
+  assert.equal(finished.journey.totalRemainingVideos, 0);
+  assert.equal(finished.journey.totalRemainingCourses, 0);
+  assert.equal(finished.journey.totalRemainingActivities, 0);
+});
+
+test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () => {
+  assert.equal(AVERSON_EMAIL, 'averson@giantucchi.com');
+  assert.equal(AVERSON_COURSE_ID, 'course-averson-veterinaria-unmsm-unfv');
+  assert.equal(AVERSON_CAREER_SLUG, 'averson-medicina-veterinaria-unmsm-unfv');
+  assert.equal(AVERSON_VETERINARIA_PHASES.length, 6);
+  for (const phase of AVERSON_VETERINARIA_PHASES) {
+    assert.ok(phase.lessons.length >= 3, `phase ${phase.order} should have lessons`);
+    assert.ok(phase.activities.length >= 1, `phase ${phase.order} should have activities`);
+  }
 });
