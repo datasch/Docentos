@@ -21,6 +21,7 @@ import {
   AVERSON_COURSE_ID,
   AVERSON_EMAIL,
   AVERSON_VETERINARIA_PHASES,
+  isAversonAllowedEmail,
 } from '../server/privateCourses.js';
 
 const careers: CareerMatcher[] = GIANTUCCHI_CAREERS.map((c, idx) => ({
@@ -300,6 +301,11 @@ test('decorateCareer computes stage statuses, remaining counts, and journey next
 test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () => {
   assert.equal(AVERSON_EMAIL, 'aversonjzn@gmail.com');
   assert.deepEqual([...AVERSON_ALLOWED_EMAILS], ['aversonjzn@gmail.com', 'averson@giantucchi.com']);
+  assert.equal(isAversonAllowedEmail('aversonjzn@gmail.com'), true);
+  assert.equal(isAversonAllowedEmail('AversonJZN@gmail.com'), true);
+  assert.equal(isAversonAllowedEmail('averson@giantucchi.com'), true);
+  assert.equal(isAversonAllowedEmail('otro@gmail.com'), false);
+  assert.equal(isAversonAllowedEmail(null), false);
   assert.equal(AVERSON_COURSE_ID, 'course-averson-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_CAREER_SLUG, 'averson-medicina-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_VETERINARIA_PHASES.length, 6);

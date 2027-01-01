@@ -18,6 +18,12 @@ export const AVERSON_ALLOWED_EMAILS = ['aversonjzn@gmail.com', 'averson@giantucc
 export const AVERSON_COURSE_ID = 'course-averson-veterinaria-unmsm-unfv';
 export const AVERSON_CAREER_SLUG = 'averson-medicina-veterinaria-unmsm-unfv';
 
+export function isAversonAllowedEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (AVERSON_ALLOWED_EMAILS as readonly string[]).includes(normalized);
+}
+
 interface PrivateLessonSeed {
   title: string;
   duration: string;
@@ -348,8 +354,8 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
     createdNewUser: boolean;
   }> = [];
   for (const email of AVERSON_ALLOWED_EMAILS) {
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
       select: { id: true, email: true, role: true },
     });
     const user =

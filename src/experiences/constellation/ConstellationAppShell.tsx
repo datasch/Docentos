@@ -404,18 +404,18 @@ export const ConstellationAppShell: React.FC<ConstellationAppShellProps> = ({
         >
           {sharedCourseId ? (
             <CourseOverview
-              course={localizedCourses.find(c => c.id === sharedCourseId && c.published)}
+              course={localizedCourses.find(c => c.id === sharedCourseId && (c.published || c.hasAccess === true || currentUser?.role === 'ADMIN'))}
               ready={courseAccessReady}
               user={currentUser}
               onBack={() => onNavigate('courses')}
               onRegister={onRegister}
               onLogin={onOpenAuth}
               onPurchase={() => {
-                const selected = localizedCourses.find(c => c.id === sharedCourseId && c.published);
+                const selected = localizedCourses.find(c => c.id === sharedCourseId && (c.published || c.hasAccess === true || currentUser?.role === 'ADMIN'));
                 if (selected) { onSelectCourse(selected); onOpenPaywall(); }
               }}
               onContinue={() => {
-                const selected = localizedCourses.find(c => c.id === sharedCourseId && c.published);
+                const selected = localizedCourses.find(c => c.id === sharedCourseId && (c.published || c.hasAccess === true || currentUser?.role === 'ADMIN'));
                 if (selected) { setSelectedCourseForViewer(selected); onContinueCourse(selected); }
               }}
             />

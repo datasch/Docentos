@@ -12,6 +12,18 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.3.2] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Fixed
+
+- **Visibilidad y prioridad de la ruta privada en `/careers` (`aversonjzn@gmail.com` y `averson@giantucchi.com`).**
+  - Se agrega `Cache-Control: no-store, private` y `Vary: Cookie` en `GET /api/careers` y `GET /api/careers/:idOrSlug` (y `cache: 'no-store'` en el fetch de `CareerPathsView.tsx`) para evitar respuestas anónimas en caché.
+  - Búsqueda *case-insensitive* de usuarios en `provisionAversonVeterinariaCourse()` y auto-aprovisionamiento seguro desde `GET /api/careers` si entra un correo autorizado sin matrícula activa aún.
+  - En `CareerPathsView.tsx`, las rutas con matrícula `ACTIVE` se ordenan primero y se seleccionan por defecto para no-admin.
+- **Apertura y visibilidad de cursos privados (`published: false`) con matrícula activa.** Se actualizan `CourseOverview.tsx`, `ConstellationAppShell.tsx` y `src/lib/myLearning.ts` (y `accessReason` en `src/types.ts`) para que los cursos privados con acceso activo (`active_enrollment`, `mentorship_assignment`, `confirmed_payment`) abran correctamente sin mostrar «Este curso no está disponible» y aparezcan en «Mi Aprendizaje».
+
 ## [2.3.1] - 2027-01-01
 
 **No migra el esquema de base de datos.**

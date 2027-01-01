@@ -96,7 +96,11 @@ import {
   updateCareerStageSchema,
 } from './server/careerService.js';
 import { seedDefaultCareers } from './server/careerSeeds.js';
-import { provisionAversonVeterinariaCourse } from './server/privateCourses.js';
+import {
+  AVERSON_CAREER_SLUG,
+  isAversonAllowedEmail,
+  provisionAversonVeterinariaCourse,
+} from './server/privateCourses.js';
 import { sendTelemetryCallHome } from './server/telemetryService.js';
 import { prisma } from './server/prisma.js';
 import { config } from './server/config.js';
@@ -7349,11 +7353,24 @@ app.get(
 app.get(
   '/api/careers',
   asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.vary('Cookie');
     const includeUnpublished = req.user?.role === 'ADMIN';
-    const careers = await listCareerPaths({
+    let careers = await listCareerPaths({
       includeUnpublished,
       userId: req.user?.id,
     });
+    if (
+      req.user &&
+      isAversonAllowedEmail(req.user.email) &&
+      !careers.some((c) => c.slug === AVERSON_CAREER_SLUG && c.enrollment?.status === 'ACTIVE')
+    ) {
+      await provisionAversonVeterinariaCourse(req.user.id);
+      careers = await listCareerPaths({
+        includeUnpublished,
+        userId: req.user.id,
+      });
+    }
     res.json({ success: true, careers });
   }),
 );
@@ -7361,6 +7378,8 @@ app.get(
 app.get(
   '/api/careers/:idOrSlug',
   asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.vary('Cookie');
     const includeUnpublished = req.user?.role === 'ADMIN';
     const career = await getCareerPathByIdOrSlug(req.params.idOrSlug, {
       includeUnpublished,

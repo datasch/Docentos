@@ -298,6 +298,7 @@ export interface Course {
   modules: Module[];
   resources?: CourseResource[];
   hasAccess?: boolean;
+  accessReason?: string;
   userRole?: UserRole;
   requiresPaywall?: boolean;
   mentors?: { id: string; name: string; email: string; avatarUrl?: string | null }[];

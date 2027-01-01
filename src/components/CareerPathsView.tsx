@@ -333,18 +333,30 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/careers', { credentials: 'include' });
+      const res = await fetch('/api/careers', { credentials: 'include', cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || t('careers.loadError'));
       const list: CareerPathItem[] = Array.isArray(data.careers) ? data.careers : [];
-      setCareers(list);
-      setSelectedSlug((prev) => (prev && list.some((c) => c.slug === prev) ? prev : list[0]?.slug || null));
+      const ordered = isAdmin
+        ? list
+        : [...list].sort((a, b) => {
+            const aActive = a.enrollment?.status === 'ACTIVE' ? 0 : 1;
+            const bActive = b.enrollment?.status === 'ACTIVE' ? 0 : 1;
+            if (aActive !== bActive) return aActive - bActive;
+            return 0;
+          });
+      setCareers(ordered);
+      setSelectedSlug((prev) =>
+        prev && ordered.some((c) => c.slug === prev)
+          ? prev
+          : ordered.find((c) => c.enrollment?.status === 'ACTIVE')?.slug || ordered[0]?.slug || null,
+      );
     } catch (err: any) {
       setError(err?.message || t('careers.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, isAdmin]);
 
   const loadCatalogCourses = useCallback(async () => {
     if (!isAdmin) return;

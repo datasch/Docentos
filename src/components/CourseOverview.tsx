@@ -94,7 +94,7 @@ export function CourseOverview({
     setTimeout(() => setCopiedEmail(false), 2000);
   };
 
-  if (!course || !course.published) {
+  if (!course || (!course.published && !allowed && user?.role !== 'ADMIN')) {
     return (
       <section className="mx-auto max-w-xl px-6 py-24 text-center text-ink">
         <h1 className="text-2xl font-semibold">{ready ? t('esteCursoNoEstaDisponible', 'Este curso no está disponible') : t('cargandoCurso', 'Cargando curso…')}</h1>
