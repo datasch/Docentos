@@ -264,6 +264,54 @@ export const RESPONSE_TRANSLATIONS: Record<string, ResponseTranslation> = {
     'Un jeton de session valide ou un e-mail et un mot de passe sont requis.',
     'È richiesto un token di sessione valido oppure e-mail e password.',
   ],
+  'El inicio de sesión con Giantucchi no está configurado en el servidor': [
+    'Giantucchi sign-in is not configured on the server',
+    'O login com a Giantucchi não está configurado no servidor',
+    'La connexion Giantucchi n’est pas configurée sur le serveur',
+    'L’accesso Giantucchi non è configurato sul server',
+  ],
+  'No autorizado': [
+    'Unauthorized',
+    'Não autorizado',
+    'Non autorisé',
+    'Non autorizzato',
+  ],
+  'Carrera o ruta no encontrada.': [
+    'Career path not found.',
+    'Trilha de carreira não encontrada.',
+    'Parcours de carrière introuvable.',
+    'Percorso di carriera non trovato.',
+  ],
+  'Error de validación.': [
+    'Validation error.',
+    'Erro de validação.',
+    'Erreur de validation.',
+    'Errore di convalida.',
+  ],
+  'Actividad no encontrada.': [
+    'Activity not found.',
+    'Atividade não encontrada.',
+    'Activité introuvable.',
+    'Attività non trovata.',
+  ],
+  'Solo un mentor o administrador puede verificar una actividad.': [
+    'Only a mentor or administrator can verify an activity.',
+    'Somente um mentor ou administrador pode verificar uma atividade.',
+    'Seul un mentor ou un administrateur peut vérifier une activité.',
+    'Solo un mentore o un amministratore può verificare un’attività.',
+  ],
+  'El proveedor creators_cn requiere amount igual a 0 (programa gratuito sin cobro al creador).': [
+    'The creators_cn provider requires amount equal to 0 (free program with no charge to the creator).',
+    'O provedor creators_cn exige amount igual a 0 (programa gratuito sem cobrança ao criador).',
+    'Le fournisseur creators_cn exige un montant égal à 0 (programme gratuit sans frais pour le créateur).',
+    'Il provider creators_cn richiede amount pari a 0 (programma gratuito senza addebito al creator).',
+  ],
+  'El proveedor de pago requiere amount mayor a 0.': [
+    'The payment provider requires amount greater than 0.',
+    'O provedor de pagamento exige amount maior que 0.',
+    'Le prestataire de paiement exige un montant supérieur à 0.',
+    'Il provider di pagamento richiede amount maggiore di 0.',
+  ],
 };
 
 /** Mensajes con datos variables: patrón sobre el texto en español y traducciones [en, pt, fr, it]. */

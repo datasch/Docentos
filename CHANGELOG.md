@@ -12,6 +12,27 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.2.0] - 2027-01-01
+
+**Migra el esquema de base de datos** (`20270101120000_career_paths`).
+
+### Added
+
+- **Carreras y Rutas de Aprendizaje (`/careers`).** Nuevos modelos Prisma (`CareerPath`, `CareerStage`, `CareerStageCourse`, `CareerActivity`, `UserCareerEnrollment`, `CareerActivityCompletion`), API REST completa y vista web internacionalizada en 5 idiomas (`es`, `en`, `fr`, `it`, `pt`).
+- **Integración con `sb.giantucchi.com` (mentorías y `nextgen.giantucchi.com`).** Lectura de mentorías activas (`public.profiles`, `v_rrhh_personal`, `v_actividades_asignadas_estado`) y vacantes/postulaciones (`talent_human.vacancies`, `applications`, `assessment_reports`) con emparejamiento automático y endpoint de sincronización `POST /api/admin/careers/sync-sb`.
+- **Seed inicial de rutas Giantucchi (`scripts/seed-careers.ts`).** Incluye **Mentee de Talento Humano → Colaborador Giantucchi** (`vac_1789162895449_du0p`) y rutas para Datos, Full Stack & IA, Ciberseguridad y Marketing/Operaciones.
+- **Servidor MCP exclusivo del CEO (`mcp/docentos_mcp.py`).** 30 herramientas `stdio` JSON-RPC 2.0 sin dependencias externas para orquestar DocentOS y `sb.giantucchi.com`, con bloqueo *fail-closed* para el CEO (`ADMIN` + correo autorizado en `DOCENTOS_CEO_EMAILS`).
+- **Integración `creators_cn`.** Soporte para matrículas gratuitas del programa de creadores (`amount = 0`, excluidas del acceso pagado permanente) y script `npm run seed:creators`.
+
+### Security
+
+- **Vite actualizado a `^6.4.6`** para cerrar `GHSA-p4f5-76q4-ffq7` (RCE en servidor de desarrollo).
+- **Eliminación de claves hardcodeadas de `sb.giantucchi.com`** en el flujo SSO de `server.ts` (solo por variables de entorno).
+
+### Fixed
+
+- **Traducciones de respuestas del servidor.** Se agregaron en `server/responseTranslations.ts` los mensajes de SSO, carreras, actividades y `creators_cn` para mantener en verde `tests/server-response-i18n.test.ts`.
+
 ## [2.1.10] - 2026-12-01
 
 **No migra el esquema de base de datos.**
