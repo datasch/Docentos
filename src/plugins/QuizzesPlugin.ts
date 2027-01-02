@@ -148,8 +148,8 @@ export function moduleHasQuiz(moduleId: string): boolean {
 export class QuizzesPluginEngine {
   private userAttemptsStore: Map<string, UserQuizAttempt> = new Map();
 
-  public async submitAttempt(moduleId: string, answers: Record<number, number>) {
-    return api.submitQuizAttempt(moduleId, answers);
+  public async submitAttempt(moduleId: string, answers: Record<number, number>, questionIds?: string[]) {
+    return api.submitQuizAttempt(moduleId, answers, questionIds);
   }
 
   public restoreAttempts(userId: string, attempts: { moduleId: string; scorePercentage: number; passed: boolean; createdAt: string }[], moduleIds: string[]): void {

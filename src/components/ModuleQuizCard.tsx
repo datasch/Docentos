@@ -78,6 +78,8 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
 
   const [attemptStatus, setAttemptStatus] = useState<QuizAttemptStatus | null>(null);
   const [reinforcement, setReinforcement] = useState<QuizReinforcementPlan | null>(null);
+  const [bankSize, setBankSize] = useState<number>(0);
+  const [attemptCycle, setAttemptCycle] = useState<number>(1);
   const [statusReady, setStatusReady] = useState(!user);
   const [clockNow, setClockNow] = useState(Date.now());
   const serverOffset = useRef(0);
@@ -168,8 +170,12 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
         if (res.success && res.questions && res.questions.length > 0) {
           setModuleQuiz(module.id, res.questions);
           setQuestions(res.questions);
+          setBankSize(typeof res.bankSize === 'number' ? res.bankSize : res.questions.length);
+          setAttemptCycle(typeof res.attemptCycle === 'number' ? res.attemptCycle : 1);
         } else {
-          setQuestions(getModuleQuestions(module.id) || []);
+          const cached = getModuleQuestions(module.id) || [];
+          setQuestions(cached);
+          setBankSize(cached.length);
         }
       })
       .catch(error => {
@@ -212,7 +218,8 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
       const indexed = Object.fromEntries(questions.flatMap((question, index) =>
         submittedAnswers[question.id] === undefined ? [] : [[index, submittedAnswers[question.id]]]
       ));
-      const result = await quizzesPluginEngine.submitAttempt(module.id, indexed);
+      const questionIds = bankSize > questions.length ? questions.map((q) => q.id) : undefined;
+      const result = await quizzesPluginEngine.submitAttempt(module.id, indexed, questionIds);
       setCanReviewAnswers(Boolean(result.correctIndexes));
       if (result.correctIndexes && result.explanations) {
         setQuestions((prev) => prev.map((question, index) => ({
@@ -282,6 +289,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
     setScorePercentage(0);
     setTimeLeft(timeLimitMinutes * 60);
     setIniciado(false);
+    setQuestionReload((value) => value + 1);
   };
 
   const isPassed = passed;
@@ -468,6 +476,15 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
           <div className="min-w-0">
             <h2 className="text-section font-semibold text-ink">{t('examenDeValidacion', 'Examen de validación')}</h2>
             <p className="mt-0.5 text-meta text-ink-muted">{module.title}</p>
+            {bankSize > questions.length && (
+              <span className="mt-1.5 inline-flex items-center rounded-full border border-brand-cyan/35 bg-brand-cyan/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-cyan tabular-nums">
+                {t('bancoRotativoInfo', 'Banco rotativo: {{count}} de {{bank}} preguntas · Ciclo #{{cycle}}', {
+                  count: questions.length,
+                  bank: bankSize,
+                  cycle: attemptCycle,
+                })}
+              </span>
+            )}
           </div>
         </div>
 

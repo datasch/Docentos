@@ -546,16 +546,31 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
 
     const phaseQuiz = AVERSON_QUIZZES_BY_PHASE[phase.order];
     if (phaseQuiz && phaseQuiz.length > 0) {
-      await prisma.moduleQuiz.upsert({
+      const existingQuiz = await prisma.moduleQuiz.findUnique({
         where: { moduleId: mod.id },
-        create: {
-          moduleId: mod.id,
-          questionsJson: JSON.stringify(phaseQuiz),
-        },
-        update: {
-          questionsJson: JSON.stringify(phaseQuiz),
-        },
+        select: { questionsJson: true },
       });
+      let existingCount = 0;
+      if (existingQuiz?.questionsJson) {
+        try {
+          const parsed = JSON.parse(existingQuiz.questionsJson);
+          existingCount = Array.isArray(parsed) ? parsed.length : 0;
+        } catch {
+          existingCount = 0;
+        }
+      }
+      if (!existingQuiz || existingCount < phaseQuiz.length) {
+        await prisma.moduleQuiz.upsert({
+          where: { moduleId: mod.id },
+          create: {
+            moduleId: mod.id,
+            questionsJson: JSON.stringify(phaseQuiz),
+          },
+          update: {
+            questionsJson: JSON.stringify(phaseQuiz),
+          },
+        });
+      }
       quizCount += 1;
     }
 

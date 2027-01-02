@@ -901,7 +901,7 @@ export const api = {
     return res.json();
   },
 
-  async getModuleQuiz(moduleId: string): Promise<{ success: boolean; questions: QuizQuestion[] }> {
+  async getModuleQuiz(moduleId: string): Promise<{ success: boolean; questions: QuizQuestion[]; bankSize?: number; attemptCycle?: number }> {
     const res = await fetch(`/api/modules/${moduleId}/quiz?_t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Error al obtener examen del módulo');
     return res.json();
@@ -932,15 +932,131 @@ export const api = {
     return status;
   },
 
-  async submitQuizAttempt(moduleId: string, answers: Record<number, number>): Promise<{ scorePercentage: number; passed: boolean; attemptsLeft: number; attemptStatus: QuizAttemptStatus; correctIndexes?: Record<number, number>; explanations?: Record<number, string>; reinforcement?: QuizReinforcementPlan | null }> {
+  async submitQuizAttempt(moduleId: string, answers: Record<number, number>, questionIds?: string[]): Promise<{ scorePercentage: number; passed: boolean; attemptsLeft: number; attemptStatus: QuizAttemptStatus; correctIndexes?: Record<number, number>; explanations?: Record<number, string>; reinforcement?: QuizReinforcementPlan | null }> {
+    const payload = questionIds && questionIds.length > 0 ? { answers, questionIds } : { answers };
     const res = await fetch(`/api/modules/${moduleId}/quiz/attempts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw Object.assign(new Error(body.error || 'Error al calificar el examen'), { attemptStatus: body.attemptStatus });
+    }
+    return res.json();
+  },
+
+  async getCareerMockExam(idOrSlug: string, size: number = 30): Promise<{
+    success: boolean;
+    careerId: string;
+    careerTitle: string;
+    questions: Array<{ id: string; moduleId: string; moduleTitle: string; topic?: string; text: string; options: string[] }>;
+    durationMinutes: number;
+    totalPoolSize: number;
+    history: Array<{
+      id: string;
+      createdAt: string;
+      scorePercentage: number;
+      projectedScore2000: number;
+      readinessLevel: string;
+      totalQuestions: number;
+      correctCount: number;
+      elapsedSeconds: number;
+    }>;
+  }> {
+    const res = await fetch(`/api/careers/${encodeURIComponent(idOrSlug)}/mock-exam?size=${encodeURIComponent(String(size))}&_t=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo cargar el simulacro integral.');
+    }
+    return res.json();
+  },
+
+  async submitCareerMockExam(
+    idOrSlug: string,
+    payload: { questionIds: string[]; answers: Record<string, number>; elapsedSeconds: number },
+  ): Promise<{
+    success: boolean;
+    result: {
+      totalQuestions: number;
+      correctCount: number;
+      incorrectCount: number;
+      unansweredCount: number;
+      scorePercentage: number;
+      projectedScore2000: number;
+      readinessLevel: string;
+      elapsedSeconds: number;
+      moduleBreakdown: Array<{ moduleId: string; moduleTitle: string; totalQuestions: number; correctCount: number; scorePercentage: number }>;
+      weakModules: Array<{ moduleId: string; moduleTitle: string; totalQuestions: number; correctCount: number; scorePercentage: number }>;
+    };
+    history: Array<{
+      id: string;
+      createdAt: string;
+      scorePercentage: number;
+      projectedScore2000: number;
+      readinessLevel: string;
+      totalQuestions: number;
+      correctCount: number;
+      elapsedSeconds: number;
+    }>;
+  }> {
+    const res = await fetch(`/api/careers/${encodeURIComponent(idOrSlug)}/mock-exam/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo calificar el simulacro integral.');
+    }
+    return res.json();
+  },
+
+  async updateCareerTargetDate(careerPathId: string, targetExamDate: string): Promise<{ success: boolean; targetExamDate: string; pacing: any }> {
+    const res = await fetch(`/api/careers/${encodeURIComponent(careerPathId)}/target-date`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetExamDate }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo guardar la fecha meta.');
+    }
+    return res.json();
+  },
+
+  async getCareerMonitor(careerPathId: string): Promise<{
+    success: boolean;
+    careerId: string;
+    careerTitle: string;
+    rows: Array<{
+      userId: string;
+      name: string;
+      email: string;
+      status: string;
+      progressPercent: number;
+      passedQuizzes: number;
+      totalQuizzes: number;
+      failedPendingQuizzes: number;
+      averageBestScore: number | null;
+      latestMockScore: number | null;
+      projectedScore2000: number | null;
+      targetExamDate: string | null;
+      daysRemaining: number | null;
+      daysSinceLastActivity: number | null;
+      pacingStatus: 'AHEAD' | 'ON_TRACK' | 'BEHIND';
+      riskSignal: 'GREEN' | 'YELLOW' | 'RED';
+      riskReasons: string[];
+    }>;
+  }> {
+    const res = await fetch(`/api/careers/${encodeURIComponent(careerPathId)}/monitor?_t=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo cargar el semáforo de seguimiento.');
     }
     return res.json();
   },

@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Target,
   Trash2,
   Unlink,
   UserPlus,
@@ -23,6 +24,8 @@ import {
   X,
 } from 'lucide-react';
 import { User } from '../types';
+import { api } from '../lib/api';
+import { CareerMockExamModal } from './CareerMockExamModal';
 
 type StageStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NEXT' | 'UPCOMING';
 type StageType = 'ONBOARDING' | 'FORMATION' | 'INTERNAL_PRACTICE' | 'COLLABORATION' | 'CERTIFICATION';
@@ -189,6 +192,25 @@ export interface CareerPathItem {
     averageBestScore: number | null;
     masteryPercent: number;
   };
+  pacing?: {
+    targetExamDate: string;
+    isCustomTargetDate: boolean;
+    daysRemaining: number;
+    expectedProgressPercent: number;
+    actualProgressPercent: number;
+    deltaPercent: number;
+    pacingStatus: 'AHEAD' | 'ON_TRACK' | 'BEHIND';
+    daysSinceLastActivity: number | null;
+    riskSignal: 'GREEN' | 'YELLOW' | 'RED';
+    riskReasons: string[];
+    latestMockExam: {
+      scorePercentage: number;
+      projectedScore2000: number;
+      readinessLevel: string;
+      totalQuestions: number;
+      createdAt: string;
+    } | null;
+  } | null;
   journey: CareerJourney;
   stages: CareerStageItem[];
 }
@@ -328,8 +350,32 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
   const [assignEmail, setAssignEmail] = useState('');
   const [assignStatus, setAssignStatus] = useState<'ACTIVE' | 'PAUSED' | 'COMPLETED'>('ACTIVE');
   const [assignLinkedCourses, setAssignLinkedCourses] = useState(true);
+  const [mockModalOpen, setMockModalOpen] = useState(false);
+  const [targetDateDraft, setTargetDateDraft] = useState('');
+  const [savingTargetDate, setSavingTargetDate] = useState(false);
+  const [monitorRows, setMonitorRows] = useState<Array<{
+    userId: string;
+    name: string;
+    email: string;
+    status: string;
+    progressPercent: number;
+    passedQuizzes: number;
+    totalQuizzes: number;
+    failedPendingQuizzes: number;
+    averageBestScore: number | null;
+    latestMockScore: number | null;
+    projectedScore2000: number | null;
+    targetExamDate: string | null;
+    daysRemaining: number | null;
+    daysSinceLastActivity: number | null;
+    pacingStatus: 'AHEAD' | 'ON_TRACK' | 'BEHIND';
+    riskSignal: 'GREEN' | 'YELLOW' | 'RED';
+    riskReasons: string[];
+  }>>([]);
+  const [monitorLoading, setMonitorLoading] = useState(false);
 
   const isAdmin = currentUser?.role === 'ADMIN';
+  const canMonitorCareers = currentUser?.role === 'ADMIN' || currentUser?.role === 'MENTOR';
 
   const notify = (msg: string, tone: 'info' | 'error' = 'info') => {
     setBannerTone(tone);
@@ -464,6 +510,47 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
       if (adminUsers.length === 0) void loadAdminUsers();
     }
   }, [isAdmin, enrollmentsOpen, selectedCareer?.id, adminUsers.length, loadCareerEnrollments, loadAdminUsers]);
+
+  useEffect(() => {
+    setTargetDateDraft(selectedCareer?.pacing?.targetExamDate || '');
+  }, [selectedCareer?.id, selectedCareer?.pacing?.targetExamDate]);
+
+  useEffect(() => {
+    if (!canMonitorCareers || !selectedCareer?.id) {
+      setMonitorRows([]);
+      return;
+    }
+    let active = true;
+    setMonitorLoading(true);
+    api
+      .getCareerMonitor(selectedCareer.id)
+      .then((res) => {
+        if (active) setMonitorRows(Array.isArray(res.rows) ? res.rows : []);
+      })
+      .catch(() => {
+        if (active) setMonitorRows([]);
+      })
+      .finally(() => {
+        if (active) setMonitorLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canMonitorCareers, selectedCareer?.id]);
+
+  const handleSaveTargetDate = async () => {
+    if (!selectedCareer || !targetDateDraft) return;
+    setSavingTargetDate(true);
+    try {
+      await api.updateCareerTargetDate(selectedCareer.id, targetDateDraft);
+      notify(t('careers.targetDateSaved', 'Fecha meta actualizada correctamente.'));
+      await loadCareers();
+    } catch (err: any) {
+      notify(err?.message || t('careers.targetDateError', 'No se pudo guardar la fecha meta.'), 'error');
+    } finally {
+      setSavingTargetDate(false);
+    }
+  };
 
   const handleAssignEnrollment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1515,7 +1602,7 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                     </div>
 
                     {selectedCareer.quizMastery && selectedCareer.quizMastery.totalQuizzes > 0 && (
-                      <div className="rounded-xl border border-cyan-500/25 bg-white/85 dark:bg-slate-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="rounded-xl border border-cyan-500/25 bg-white/85 dark:bg-slate-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                         <div className="flex flex-wrap items-center gap-2 text-slate-700 dark:text-white/80">
                           <span className="font-semibold text-cyan-700 dark:text-cyan-300">
                             {t('careers.quizMasteryLabel', 'Exámenes aprobados')}:{' '}
@@ -1526,13 +1613,150 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                               • {t('careers.quizMasteryAvg', 'Promedio')}: {selectedCareer.quizMastery.averageBestScore}%
                             </span>
                           )}
+                          {selectedCareer.quizMastery.failedPendingQuizzes > 0 && (
+                            <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                              {t('careers.quizPendingReinforcement', '{{count}} módulo(s) por reforzar', {
+                                count: selectedCareer.quizMastery.failedPendingQuizzes,
+                              })}
+                            </span>
+                          )}
                         </div>
-                        {selectedCareer.quizMastery.failedPendingQuizzes > 0 && (
-                          <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                            {t('careers.quizPendingReinforcement', '{{count}} módulo(s) por reforzar', {
-                              count: selectedCareer.quizMastery.failedPendingQuizzes,
-                            })}
+                        <button
+                          type="button"
+                          onClick={() => setMockModalOpen(true)}
+                          className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-cyan-500 transition-colors"
+                        >
+                          <Target className="w-3.5 h-3.5" />
+                          {t('careers.openMockExam', 'Simulacro Integral Cronometrado')}
+                        </button>
+                      </div>
+                    )}
+
+                    {selectedCareer.pacing && (
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-slate-950/35 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              selectedCareer.pacing.riskSignal === 'RED'
+                                ? 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                : selectedCareer.pacing.riskSignal === 'YELLOW'
+                                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                  : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                selectedCareer.pacing.riskSignal === 'RED'
+                                  ? 'bg-rose-500'
+                                  : selectedCareer.pacing.riskSignal === 'YELLOW'
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
+                              }`}
+                            />
+                            {selectedCareer.pacing.riskSignal === 'RED'
+                              ? t('careers.riskRed', 'Atención prioritaria')
+                              : selectedCareer.pacing.riskSignal === 'YELLOW'
+                                ? t('careers.riskYellow', 'Reforzar ritmo')
+                                : t('careers.riskGreen', 'En buen ritmo')}
                           </span>
+                          <span className="text-slate-600 dark:text-white/75 tabular-nums">
+                            {selectedCareer.pacing.daysRemaining >= 0
+                              ? t('careers.daysLeftMeta', 'Faltan {{days}} día(s) para tu examen', {
+                                  days: selectedCareer.pacing.daysRemaining,
+                                })
+                              : t('careers.daysOverMeta', 'Fecha meta alcanzada')}
+                          </span>
+                          {selectedCareer.pacing.latestMockExam && (
+                            <span className="font-semibold text-cyan-700 dark:text-cyan-300 tabular-nums">
+                              • {t('careers.latestMockProjection', 'Proyección')}:{' '}
+                              {selectedCareer.pacing.latestMockExam.projectedScore2000} / 2000
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label htmlFor="career-target-date" className="text-[11px] text-slate-500 dark:text-white/60">
+                            {t('careers.targetDateLabel', 'Fecha meta')}:
+                          </label>
+                          <input
+                            id="career-target-date"
+                            type="date"
+                            value={targetDateDraft}
+                            onChange={(e) => setTargetDateDraft(e.target.value)}
+                            className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] text-slate-900 dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            disabled={savingTargetDate || !targetDateDraft || targetDateDraft === selectedCareer.pacing.targetExamDate}
+                            onClick={() => void handleSaveTargetDate()}
+                            className="cursor-pointer rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40"
+                          >
+                            {t('guardar', 'Guardar')}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {canMonitorCareers && (monitorLoading || monitorRows.length > 0) && (
+                      <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-slate-950/45 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-white/80">
+                            {t('careers.monitorTitle', 'Semáforo de Seguimiento (10s)')}
+                          </h4>
+                          <span className="text-[11px] text-slate-500 dark:text-white/55 tabular-nums">
+                            {monitorRows.length} {t('careers.monitorStudents', 'inscrito(s)')}
+                          </span>
+                        </div>
+                        {monitorLoading ? (
+                          <p className="text-xs text-slate-500 dark:text-white/60">
+                            {t('cargando', 'Cargando…')}
+                          </p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {monitorRows.map((row) => (
+                              <div
+                                key={row.userId}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3 py-2 text-xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                                      row.riskSignal === 'RED'
+                                        ? 'bg-rose-500'
+                                        : row.riskSignal === 'YELLOW'
+                                          ? 'bg-amber-500'
+                                          : 'bg-emerald-500'
+                                    }`}
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="truncate font-semibold text-slate-900 dark:text-white">
+                                      {row.name || row.email}
+                                    </p>
+                                    {row.riskReasons.length > 0 && (
+                                      <p className="truncate text-[11px] text-slate-500 dark:text-white/55">
+                                        {row.riskReasons.join(' · ')}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-700 dark:text-white/80 tabular-nums">
+                                  <span>{row.progressPercent}%</span>
+                                  <span>
+                                    {row.passedQuizzes}/{row.totalQuizzes} ex.
+                                  </span>
+                                  {row.projectedScore2000 !== null && (
+                                    <span className="font-semibold text-cyan-700 dark:text-cyan-300">
+                                      {row.projectedScore2000}/2000
+                                    </span>
+                                  )}
+                                  {row.daysSinceLastActivity !== null && (
+                                    <span className="text-slate-500 dark:text-white/55">
+                                      {row.daysSinceLastActivity}d inact.
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
                     )}
@@ -2238,6 +2462,18 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
             </table>
           </div>
         </section>
+      )}
+
+      {selectedCareer && (
+        <CareerMockExamModal
+          open={mockModalOpen}
+          careerId={selectedCareer.id}
+          careerTitle={selectedCareer.title}
+          onClose={() => setMockModalOpen(false)}
+          onSubmitted={() => {
+            void loadCareers();
+          }}
+        />
       )}
     </div>
   );

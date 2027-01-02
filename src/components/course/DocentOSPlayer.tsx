@@ -1048,13 +1048,17 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
 
       {videoDetails.mode === 'youtube' && (
         <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none">
-          <div className="relative aspect-video w-full max-h-full max-w-full overflow-hidden pointer-events-none">
+          <div
+            className="relative aspect-video w-full max-h-full max-w-full overflow-hidden pointer-events-none"
+            style={{ transform: 'translateZ(0)' }}
+          >
             <iframe
               ref={ytIframeRef}
               id="docentos-yt-iframe"
               key={`yt-${videoDetails.videoId}`}
               src={videoDetails.embedUrl}
               title={title || 'YouTube Video'}
+              referrerPolicy="strict-origin-when-cross-origin"
               onLoad={() => {
                 setIsLoading(false);
                 if (ytIframeRef.current?.contentWindow) {
@@ -1062,7 +1066,8 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
                 }
               }}
               className="absolute left-0 top-[-30%] h-[160%] w-full border-0 pointer-events-none"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
             />
           </div>
         </div>
@@ -1120,12 +1125,10 @@ export const DocentOSPlayer: React.FC<DocentOSPlayerProps> = ({
       </div>
 
       {/* 2. Botón Play central y velo de pausa con estética Bezel YouTube */}
-      {!hasError && (
+      {!hasError && !isPlaying && (
         <div
           onClick={togglePlay}
-          className={`absolute inset-0 z-15 cursor-pointer bg-black/45 backdrop-blur-[2px] ${
-            !isPlaying ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none transition-opacity duration-100'
-          }`}
+          className="absolute inset-0 z-15 cursor-pointer bg-black/45 backdrop-blur-[2px] opacity-100 pointer-events-auto"
         >
           {/* Escudo opaco en la esquina inferior derecha para tapar 'More videos' y watermark de YouTube */}
           {videoDetails.mode === 'youtube' && (

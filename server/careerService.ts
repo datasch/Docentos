@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma } from './prisma.js';
 import { buildCombinedCareerPipeline, fetchGiantucchiSbSnapshot, matchCareerPath } from './giantucchiSync.js';
+import { computeCareerPacingAndRisk, isValidIsoDateOnly, type CareerPacingSummary } from '../src/lib/careerPacing.js';
 
 export const CAREER_STAGE_TYPES = ['ONBOARDING', 'FORMATION', 'INTERNAL_PRACTICE', 'COLLABORATION', 'CERTIFICATION'] as const;
 export const CAREER_ACTIVITY_TYPES = ['INTERNAL_TASK', 'SHADOWING', 'PROJECT', 'ASSESSMENT', 'MENTORSHIP_CHECKIN'] as const;
@@ -153,10 +154,11 @@ export async function listCareerPaths(options: { includeUnpublished?: boolean; u
     return careers.map((c) => decorateCareer(c, new Set(), new Map(), null, quizModuleIds, new Map()));
   }
 
-  const [completedVideos, completions, enrollments, allQuizzes, quizAttempts] = await Promise.all([
+  const careerIds = careers.map((c) => c.id);
+  const [completedVideos, completions, enrollments, allQuizzes, quizAttempts, targetLogs, mockLogs] = await Promise.all([
     prisma.userProgress.findMany({
       where: { userId: options.userId, completed: true },
-      select: { videoId: true },
+      select: { videoId: true, completedAt: true },
     }),
     prisma.careerActivityCompletion.findMany({
       where: { userId: options.userId },
@@ -169,25 +171,70 @@ export async function listCareerPaths(options: { includeUnpublished?: boolean; u
     prisma.moduleQuiz.findMany({ select: { moduleId: true } }),
     prisma.quizAttempt.findMany({
       where: { userId: options.userId },
-      select: { moduleId: true, scorePercentage: true, passed: true },
+      select: { moduleId: true, scorePercentage: true, passed: true, createdAt: true },
     }),
+    careerIds.length > 0
+      ? prisma.auditLog.findMany({
+          where: {
+            actorUserId: options.userId,
+            action: 'career.target_date.set',
+            targetType: 'CareerPath',
+            targetId: { in: careerIds },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { targetId: true, metadataJson: true },
+        })
+      : Promise.resolve([]),
+    careerIds.length > 0
+      ? prisma.auditLog.findMany({
+          where: {
+            actorUserId: options.userId,
+            action: 'career.mock_exam.attempt',
+            targetType: 'CareerPath',
+            targetId: { in: careerIds },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { targetId: true, metadataJson: true, createdAt: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const completedVideoIds = new Set(completedVideos.map((v) => v.videoId));
   const completionMap = new Map(completions.map((comp) => [comp.activityId, comp]));
   const enrollmentMap = new Map(enrollments.map((e) => [e.careerPathId, e]));
   const quizModuleIds = new Set(allQuizzes.map((q) => q.moduleId));
-  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number }>();
+  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number; failedCount: number }>();
   for (const att of quizAttempts) {
     const prev = quizStatusByModule.get(att.moduleId);
     quizStatusByModule.set(att.moduleId, {
       passed: Boolean(prev?.passed || att.passed),
       bestScore: Math.max(prev?.bestScore ?? 0, att.scorePercentage),
+      failedCount: (prev?.failedCount ?? 0) + (att.passed ? 0 : 1),
     });
   }
+  const customTargetByCareer = extractLatestTargetDates(targetLogs);
+  const latestMockByCareer = extractLatestMockExams(mockLogs);
+  const lastActivityAt = computeLatestActivityTimestamp([
+    ...completedVideos.map((v) => v.completedAt),
+    ...completions.map((c) => c.completedAt),
+    ...quizAttempts.map((q) => q.createdAt),
+    ...mockLogs.map((m) => m.createdAt),
+  ]);
 
   return careers.map((c) =>
-    decorateCareer(c, completedVideoIds, completionMap, enrollmentMap.get(c.id) || null, quizModuleIds, quizStatusByModule),
+    decorateCareer(
+      c,
+      completedVideoIds,
+      completionMap,
+      enrollmentMap.get(c.id) || null,
+      quizModuleIds,
+      quizStatusByModule,
+      {
+        customTargetExamDate: customTargetByCareer.get(c.id) ?? null,
+        lastActivityAt,
+        latestMockExam: latestMockByCareer.get(c.id) ?? null,
+      },
+    ),
   );
 }
 
@@ -214,10 +261,10 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
     return decorateCareer(career, new Set(), new Map(), null, new Set(allQuizzes.map((q) => q.moduleId)), new Map());
   }
 
-  const [completedVideos, completions, enrollment, allQuizzes, quizAttempts] = await Promise.all([
+  const [completedVideos, completions, enrollment, allQuizzes, quizAttempts, targetLogs, mockLogs] = await Promise.all([
     prisma.userProgress.findMany({
       where: { userId: options.userId, completed: true },
-      select: { videoId: true },
+      select: { videoId: true, completedAt: true },
     }),
     prisma.careerActivityCompletion.findMany({
       where: { userId: options.userId },
@@ -230,19 +277,50 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
     prisma.moduleQuiz.findMany({ select: { moduleId: true } }),
     prisma.quizAttempt.findMany({
       where: { userId: options.userId },
-      select: { moduleId: true, scorePercentage: true, passed: true },
+      select: { moduleId: true, scorePercentage: true, passed: true, createdAt: true },
+    }),
+    prisma.auditLog.findMany({
+      where: {
+        actorUserId: options.userId,
+        action: 'career.target_date.set',
+        targetType: 'CareerPath',
+        targetId: career.id,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+      select: { targetId: true, metadataJson: true },
+    }),
+    prisma.auditLog.findMany({
+      where: {
+        actorUserId: options.userId,
+        action: 'career.mock_exam.attempt',
+        targetType: 'CareerPath',
+        targetId: career.id,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+      select: { targetId: true, metadataJson: true, createdAt: true },
     }),
   ]);
 
   const quizModuleIds = new Set(allQuizzes.map((q) => q.moduleId));
-  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number }>();
+  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number; failedCount: number }>();
   for (const att of quizAttempts) {
     const prev = quizStatusByModule.get(att.moduleId);
     quizStatusByModule.set(att.moduleId, {
       passed: Boolean(prev?.passed || att.passed),
       bestScore: Math.max(prev?.bestScore ?? 0, att.scorePercentage),
+      failedCount: (prev?.failedCount ?? 0) + (att.passed ? 0 : 1),
     });
   }
+  const customTargetByCareer = extractLatestTargetDates(targetLogs);
+  const latestMockByCareer = extractLatestMockExams(mockLogs);
+  const lastActivityAt = computeLatestActivityTimestamp([
+    ...completedVideos.map((v) => v.completedAt),
+    ...completions.map((c) => c.completedAt),
+    ...quizAttempts.map((q) => q.createdAt),
+    ...mockLogs.map((m) => m.createdAt),
+  ]);
 
   return decorateCareer(
     career,
@@ -251,7 +329,69 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
     enrollment,
     quizModuleIds,
     quizStatusByModule,
+    {
+      customTargetExamDate: customTargetByCareer.get(career.id) ?? null,
+      lastActivityAt,
+      latestMockExam: latestMockByCareer.get(career.id) ?? null,
+    },
   );
+}
+
+export interface LatestMockExamSummary {
+  scorePercentage: number;
+  projectedScore2000: number;
+  readinessLevel: string;
+  totalQuestions: number;
+  createdAt: string;
+}
+
+function extractLatestTargetDates(rows: Array<{ targetId: string | null; metadataJson: string }>): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const row of rows) {
+    if (!row.targetId || map.has(row.targetId)) continue;
+    try {
+      const meta = JSON.parse(row.metadataJson || '{}');
+      if (typeof meta?.targetExamDate === 'string' && isValidIsoDateOnly(meta.targetExamDate)) {
+        map.set(row.targetId, meta.targetExamDate);
+      }
+    } catch {
+      // ignore malformed audit entry
+    }
+  }
+  return map;
+}
+
+function extractLatestMockExams(
+  rows: Array<{ targetId: string | null; metadataJson: string; createdAt: Date }>,
+): Map<string, LatestMockExamSummary> {
+  const map = new Map<string, LatestMockExamSummary>();
+  for (const row of rows) {
+    if (!row.targetId || map.has(row.targetId)) continue;
+    try {
+      const meta = JSON.parse(row.metadataJson || '{}');
+      if (typeof meta?.scorePercentage === 'number' && typeof meta?.projectedScore2000 === 'number') {
+        map.set(row.targetId, {
+          scorePercentage: meta.scorePercentage,
+          projectedScore2000: meta.projectedScore2000,
+          readinessLevel: String(meta.readinessLevel || 'BASE_INICIAL'),
+          totalQuestions: Number(meta.totalQuestions || 0),
+          createdAt: row.createdAt.toISOString(),
+        });
+      }
+    } catch {
+      // ignore malformed audit entry
+    }
+  }
+  return map;
+}
+
+function computeLatestActivityTimestamp(dates: Array<Date | null | undefined>): Date | null {
+  let latest: Date | null = null;
+  for (const d of dates) {
+    if (!d) continue;
+    if (!latest || d.getTime() > latest.getTime()) latest = d;
+  }
+  return latest;
 }
 
 export function decorateCareer(
@@ -260,7 +400,12 @@ export function decorateCareer(
   completionMap: Map<string, { status: string; evidenceUrl: string | null; notes: string | null; completedAt: Date | null }>,
   enrollment: { status: string; source: string; enrolledAt: Date } | null,
   quizModuleIds: Set<string> = new Set(),
-  quizStatusByModule: Map<string, { passed: boolean; bestScore: number }> = new Map(),
+  quizStatusByModule: Map<string, { passed: boolean; bestScore: number; failedCount?: number }> = new Map(),
+  pacingExtras?: {
+    customTargetExamDate?: string | null;
+    lastActivityAt?: Date | null;
+    latestMockExam?: LatestMockExamSummary | null;
+  },
 ) {
   let totalItems = 0;
   let completedItems = 0;
@@ -461,18 +606,37 @@ export function decorateCareer(
   }
   let passedQuizzes = 0;
   let failedPendingQuizzes = 0;
+  let repeatFailedModules = 0;
   const bestScores: number[] = [];
   for (const modId of uniqueCareerQuizModuleIds) {
     const st = quizStatusByModule.get(modId);
     if (!st) continue;
     bestScores.push(st.bestScore);
-    if (st.passed) passedQuizzes += 1;
-    else failedPendingQuizzes += 1;
+    if (st.passed) {
+      passedQuizzes += 1;
+    } else {
+      failedPendingQuizzes += 1;
+      if ((st.failedCount ?? 0) >= 2) repeatFailedModules += 1;
+    }
   }
   const totalQuizzes = uniqueCareerQuizModuleIds.size;
   const averageBestScore =
     bestScores.length > 0 ? Math.round(bestScores.reduce((acc, v) => acc + v, 0) / bestScores.length) : null;
   const masteryPercent = totalQuizzes > 0 ? Math.round((passedQuizzes / totalQuizzes) * 100) : 0;
+  const pacing: (CareerPacingSummary & { latestMockExam: LatestMockExamSummary | null }) | null = enrollment
+    ? {
+        ...computeCareerPacingAndRisk({
+          enrolledAt: enrollment.enrolledAt,
+          estimatedWeeks: career.estimatedWeeks,
+          actualProgressPercent: progressPercent,
+          customTargetExamDate: pacingExtras?.customTargetExamDate ?? null,
+          lastActivityAt: pacingExtras?.lastActivityAt ?? null,
+          failedModuleCount: failedPendingQuizzes,
+          repeatFailedModules,
+        }),
+        latestMockExam: pacingExtras?.latestMockExam ?? null,
+      }
+    : null;
 
   return {
     id: career.id,
@@ -505,6 +669,7 @@ export function decorateCareer(
       averageBestScore,
       masteryPercent,
     },
+    pacing,
     journey: {
       isCompleted: totalItems > 0 && completedItems === totalItems,
       currentStage: currentStage
@@ -765,4 +930,122 @@ export async function removeUserFromCareer(careerPathId: string, userId: string)
     where: { careerPathId, userId },
   });
   return deleted.count > 0;
+}
+
+export async function getCareerMonitorRows(careerPathId: string) {
+  const career = await prisma.careerPath.findFirst({
+    where: { OR: [{ id: careerPathId }, { slug: careerPathId }] },
+    include: CAREER_INCLUDE,
+  });
+  if (!career) return null;
+
+  const enrollments = await prisma.userCareerEnrollment.findMany({
+    where: { careerPathId: career.id },
+    orderBy: { enrolledAt: 'asc' },
+    include: {
+      user: { select: { id: true, name: true, email: true, role: true } },
+    },
+  });
+  if (enrollments.length === 0) return { careerId: career.id, careerTitle: career.title, rows: [] };
+
+  const userIds = enrollments.map((e) => e.userId);
+  const [progressRows, completionRows, quizRows, attemptRows, targetLogs, mockLogs] = await Promise.all([
+    prisma.userProgress.findMany({
+      where: { userId: { in: userIds }, completed: true },
+      select: { userId: true, videoId: true, completedAt: true },
+    }),
+    prisma.careerActivityCompletion.findMany({
+      where: { userId: { in: userIds } },
+      select: { userId: true, activityId: true, status: true, evidenceUrl: true, notes: true, completedAt: true },
+    }),
+    prisma.moduleQuiz.findMany({ select: { moduleId: true } }),
+    prisma.quizAttempt.findMany({
+      where: { userId: { in: userIds } },
+      select: { userId: true, moduleId: true, scorePercentage: true, passed: true, createdAt: true },
+    }),
+    prisma.auditLog.findMany({
+      where: {
+        actorUserId: { in: userIds },
+        action: 'career.target_date.set',
+        targetType: 'CareerPath',
+        targetId: career.id,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { actorUserId: true, targetId: true, metadataJson: true },
+    }),
+    prisma.auditLog.findMany({
+      where: {
+        actorUserId: { in: userIds },
+        action: 'career.mock_exam.attempt',
+        targetType: 'CareerPath',
+        targetId: career.id,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { actorUserId: true, targetId: true, metadataJson: true, createdAt: true },
+    }),
+  ]);
+
+  const quizModuleIds = new Set(quizRows.map((q) => q.moduleId));
+
+  const rows = enrollments.map((enr) => {
+    const uProgress = progressRows.filter((p) => p.userId === enr.userId);
+    const uCompletions = completionRows.filter((c) => c.userId === enr.userId);
+    const uAttempts = attemptRows.filter((a) => a.userId === enr.userId);
+    const uTargetLogs = targetLogs.filter((l) => l.actorUserId === enr.userId);
+    const uMockLogs = mockLogs.filter((l) => l.actorUserId === enr.userId);
+
+    const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number; failedCount: number }>();
+    for (const att of uAttempts) {
+      const prev = quizStatusByModule.get(att.moduleId);
+      quizStatusByModule.set(att.moduleId, {
+        passed: Boolean(prev?.passed || att.passed),
+        bestScore: Math.max(prev?.bestScore ?? 0, att.scorePercentage),
+        failedCount: (prev?.failedCount ?? 0) + (att.passed ? 0 : 1),
+      });
+    }
+
+    const customTargetExamDate = extractLatestTargetDates(uTargetLogs).get(career.id) ?? null;
+    const latestMockExam = extractLatestMockExams(uMockLogs).get(career.id) ?? null;
+    const lastActivityAt = computeLatestActivityTimestamp([
+      ...uProgress.map((v) => v.completedAt),
+      ...uCompletions.map((c) => c.completedAt),
+      ...uAttempts.map((q) => q.createdAt),
+      ...uMockLogs.map((m) => m.createdAt),
+    ]);
+
+    const decorated = decorateCareer(
+      career,
+      new Set(uProgress.map((v) => v.videoId)),
+      new Map(uCompletions.map((c) => [c.activityId, c])),
+      { status: enr.status, source: enr.source, enrolledAt: enr.enrolledAt },
+      quizModuleIds,
+      quizStatusByModule,
+      { customTargetExamDate, lastActivityAt, latestMockExam },
+    );
+
+    return {
+      userId: enr.userId,
+      name: enr.user.name,
+      email: enr.user.email,
+      status: enr.status,
+      progressPercent: decorated.progress.progressPercent,
+      passedQuizzes: decorated.quizMastery.passedQuizzes,
+      totalQuizzes: decorated.quizMastery.totalQuizzes,
+      failedPendingQuizzes: decorated.quizMastery.failedPendingQuizzes,
+      averageBestScore: decorated.quizMastery.averageBestScore,
+      latestMockScore: latestMockExam?.scorePercentage ?? null,
+      projectedScore2000: latestMockExam?.projectedScore2000 ?? null,
+      targetExamDate: decorated.pacing?.targetExamDate ?? null,
+      daysRemaining: decorated.pacing?.daysRemaining ?? null,
+      daysSinceLastActivity: decorated.pacing?.daysSinceLastActivity ?? null,
+      pacingStatus: decorated.pacing?.pacingStatus ?? 'ON_TRACK',
+      riskSignal: decorated.pacing?.riskSignal ?? 'GREEN',
+      riskReasons: decorated.pacing?.riskReasons ?? [],
+    };
+  });
+
+  const severityRank = { RED: 0, YELLOW: 1, GREEN: 2 } as const;
+  rows.sort((a, b) => severityRank[a.riskSignal] - severityRank[b.riskSignal] || a.progressPercent - b.progressPercent);
+
+  return { careerId: career.id, careerTitle: career.title, rows };
 }

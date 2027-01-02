@@ -83,6 +83,7 @@ import {
   createCareerActivitySchema,
   createCareerPathSchema,
   createCareerStageSchema,
+  getCareerMonitorRows,
   getCareerPathByIdOrSlug,
   getCombinedCareerPipeline,
   linkStageCourseSchema,
@@ -108,6 +109,14 @@ import { config } from './server/config.js';
 import { allowSeoJsonLd, cspDirectives } from './server/csp.js';
 import { safeExternalUrl, safeLandingLink } from './src/lib/safeUrl.js';
 import { buildQuizReinforcementPlan, type QuizReinforcementPlan } from './src/lib/quizReinforcement.js';
+import {
+  DEFAULT_ROTATING_QUIZ_SIZE,
+  parseStoredAttemptPayload,
+  selectRotatingQuizQuestions,
+  serializeAttemptPayload,
+} from './src/lib/quizRotation.js';
+import { buildCareerMockExam, gradeCareerMockExam } from './src/lib/careerMockExam.js';
+import { isValidIsoDateOnly } from './src/lib/careerPacing.js';
 import { LISTENING_LIMITS } from './src/lib/listening.js';
 import {
   createListeningSchema,
@@ -1216,13 +1225,27 @@ app.get(
     ) {
       const [staleLessons, quizRows] = await Promise.all([
         prisma.videoDriveLink.count({
-          where: { module: { courseId: AVERSON_COURSE_ID }, source: { not: 'YOUTUBE' } },
+          where: {
+            module: { courseId: AVERSON_COURSE_ID },
+            OR: [{ source: { not: 'YOUTUBE' } }, { driveFileId: 'JUcl3Wah9Jo' }],
+          },
         }),
-        prisma.moduleQuiz.count({
+        prisma.moduleQuiz.findMany({
           where: { module: { courseId: AVERSON_COURSE_ID } },
+          select: { questionsJson: true },
         }),
       ]);
-      if (staleLessons > 0 || quizRows < 6 || !course.sequentialUnlock) {
+      const hasSmallQuiz =
+        quizRows.length < 6 ||
+        quizRows.some((row) => {
+          try {
+            const parsed = JSON.parse(row.questionsJson);
+            return !Array.isArray(parsed) || parsed.length < 15;
+          } catch {
+            return true;
+          }
+        });
+      if (staleLessons > 0 || hasSmallQuiz || !course.sequentialUnlock) {
         await provisionAversonVeterinariaCourse(req.user.id);
         const refreshed = await prisma.course.findUnique({
           where: { id: req.params.courseId },
@@ -5651,9 +5674,28 @@ app.get(
       return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
     }
     const questions = await getQuizByModuleId(req.params.moduleId);
-    res.json({
+    if (esPersonal) {
+      return res.json({
+        success: true,
+        questions,
+        bankSize: questions.length,
+        attemptCycle: 1,
+      });
+    }
+    const attemptsCount = await prisma.quizAttempt.count({
+      where: { userId: req.user!.id, moduleId: req.params.moduleId },
+    });
+    const selected = selectRotatingQuizQuestions(
+      questions,
+      attemptsCount,
+      `${req.user!.id}:${req.params.moduleId}`,
+      DEFAULT_ROTATING_QUIZ_SIZE,
+    );
+    res.set('Cache-Control', 'no-store').json({
       success: true,
-      questions: esPersonal ? questions : questions.map(({ correctIndex, explanation, ...question }) => question),
+      questions: selected.map(({ correctIndex, explanation, ...question }) => question),
+      bankSize: questions.length,
+      attemptCycle: attemptsCount + 1,
     });
   }),
 );
@@ -5663,9 +5705,16 @@ async function computeModuleReinforcement(
   answers: Record<string, number> | Record<number, number>,
   scorePercentage: number,
   passingScore: number,
+  questionIds?: string[] | null,
 ): Promise<QuizReinforcementPlan | null> {
-  const questions = await getQuizByModuleId(moduleId);
-  if (questions.length === 0) return null;
+  const bank = await getQuizByModuleId(moduleId);
+  if (bank.length === 0) return null;
+  let questions = bank;
+  if (Array.isArray(questionIds) && questionIds.length > 0) {
+    const byId = new Map(bank.map((q) => [q.id, q]));
+    const resolved = questionIds.map((id) => byId.get(id)).filter((q): q is (typeof bank)[number] => Boolean(q));
+    if (resolved.length > 0) questions = resolved;
+  }
   const lessons = await prisma.videoDriveLink.findMany({
     where: { moduleId },
     select: { id: true, order: true, title: true },
@@ -5702,19 +5751,14 @@ app.get(
         select: { answersJson: true, scorePercentage: true },
       });
       if (lastAttempt) {
-        try {
-          const parsedAnswers = JSON.parse(lastAttempt.answersJson || '{}');
-          if (parsedAnswers && typeof parsedAnswers === 'object' && !Array.isArray(parsedAnswers)) {
-            reinforcement = await computeModuleReinforcement(
-              moduleId,
-              parsedAnswers,
-              lastAttempt.scorePercentage,
-              passingScore,
-            );
-          }
-        } catch {
-          reinforcement = null;
-        }
+        const payload = parseStoredAttemptPayload(lastAttempt.answersJson || '{}');
+        reinforcement = await computeModuleReinforcement(
+          moduleId,
+          payload.answers,
+          lastAttempt.scorePercentage,
+          passingScore,
+          payload.questionIds,
+        );
       }
     }
     res.set('Cache-Control', 'no-store').json({ ...status, reinforcement });
@@ -5729,8 +5773,29 @@ app.post(
     if (!(await userHasModuleAccess(req.user, moduleId))) {
       return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
     }
-    const questions = await getQuizByModuleId(moduleId);
-    if (questions.length === 0) return res.status(404).json({ error: 'El módulo no tiene examen.' });
+    const bank = await getQuizByModuleId(moduleId);
+    if (bank.length === 0) return res.status(404).json({ error: 'El módulo no tiene examen.' });
+    let questions = bank;
+    let submittedQuestionIds: string[] | null = null;
+    if (req.body?.questionIds !== undefined) {
+      const rawIds = req.body.questionIds;
+      const minExpected = Math.min(DEFAULT_ROTATING_QUIZ_SIZE, bank.length);
+      if (!Array.isArray(rawIds) || rawIds.length < minExpected || rawIds.length > bank.length) {
+        return res.status(400).json({ error: 'Selección de preguntas inválida.' });
+      }
+      const byId = new Map(bank.map((q) => [q.id, q]));
+      const seen = new Set<string>();
+      const resolved: typeof bank = [];
+      for (const id of rawIds) {
+        if (typeof id !== 'string' || seen.has(id) || !byId.has(id)) {
+          return res.status(400).json({ error: 'Selección de preguntas inválida.' });
+        }
+        seen.add(id);
+        resolved.push(byId.get(id)!);
+      }
+      questions = resolved;
+      submittedQuestionIds = rawIds;
+    }
     const answers = req.body?.answers;
     if (!answers || typeof answers !== 'object' || Array.isArray(answers) ||
       Object.entries(answers).some(([key, value]) =>
@@ -5754,7 +5819,17 @@ app.post(
       const used = before.attemptsUsed + 1;
       const cooldownUntil = !passed && used >= settings.maxAttempts
         ? cooldownDeadline(now, settings.cooldownMinMinutes, settings.cooldownMaxMinutes) : null;
-      await tx.quizAttempt.create({ data: { userId, moduleId, scorePercentage, passed, answersJson: JSON.stringify(answers), cooldownUntil, createdAt: now } });
+      await tx.quizAttempt.create({
+        data: {
+          userId,
+          moduleId,
+          scorePercentage,
+          passed,
+          answersJson: serializeAttemptPayload(answers, submittedQuestionIds),
+          cooldownUntil,
+          createdAt: now,
+        },
+      });
       const attemptStatus = await getQuizAttemptStatus(tx, userId, moduleId, settings, now);
       return {
         scorePercentage, passed, attemptsLeft: attemptStatus.initialAttemptsRemaining, attemptStatus,
@@ -5776,7 +5851,13 @@ app.post(
       const modulo = await prisma.module.findUnique({ where: { id: moduleId }, select: { courseId: true } });
       if (modulo) await calculateCourseProgress(userId, modulo.courseId);
     } else {
-      reinforcement = await computeModuleReinforcement(moduleId, answers, result.scorePercentage, passingScore);
+      reinforcement = await computeModuleReinforcement(
+        moduleId,
+        answers,
+        result.scorePercentage,
+        passingScore,
+        submittedQuestionIds,
+      );
     }
     res.json({
       ...result,
@@ -7476,17 +7557,31 @@ app.get(
       );
       const [staleLessons, quizRows, aversonCourse] = await Promise.all([
         prisma.videoDriveLink.count({
-          where: { module: { courseId: AVERSON_COURSE_ID }, source: { not: 'YOUTUBE' } },
+          where: {
+            module: { courseId: AVERSON_COURSE_ID },
+            OR: [{ source: { not: 'YOUTUBE' } }, { driveFileId: 'JUcl3Wah9Jo' }],
+          },
         }),
-        prisma.moduleQuiz.count({
+        prisma.moduleQuiz.findMany({
           where: { module: { courseId: AVERSON_COURSE_ID } },
+          select: { questionsJson: true },
         }),
         prisma.course.findUnique({
           where: { id: AVERSON_COURSE_ID },
           select: { sequentialUnlock: true },
         }),
       ]);
-      if (!hasActiveAverson || staleLessons > 0 || quizRows < 6 || !aversonCourse?.sequentialUnlock) {
+      const hasSmallQuiz =
+        quizRows.length < 6 ||
+        quizRows.some((row) => {
+          try {
+            const parsed = JSON.parse(row.questionsJson);
+            return !Array.isArray(parsed) || parsed.length < 15;
+          } catch {
+            return true;
+          }
+        });
+      if (!hasActiveAverson || staleLessons > 0 || hasSmallQuiz || !aversonCourse?.sequentialUnlock) {
         await provisionAversonVeterinariaCourse(req.user.id);
         careers = await listCareerPaths({
           includeUnpublished,
@@ -7512,6 +7607,208 @@ app.get(
       return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
     }
     res.json({ success: true, career });
+  }),
+);
+
+async function loadCareerMockPools(careerId: string) {
+  const stageCourses = await prisma.careerStageCourse.findMany({
+    where: { stage: { careerPathId: careerId } },
+    select: {
+      course: {
+        select: {
+          modules: {
+            orderBy: { order: 'asc' },
+            select: {
+              id: true,
+              title: true,
+              quiz: { select: { questionsJson: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const seenModuleIds = new Set<string>();
+  const pools: Array<{ moduleId: string; moduleTitle: string; questions: any[] }> = [];
+  for (const sc of stageCourses) {
+    for (const mod of sc.course?.modules || []) {
+      if (seenModuleIds.has(mod.id) || !mod.quiz?.questionsJson) continue;
+      seenModuleIds.add(mod.id);
+      try {
+        const parsed = JSON.parse(mod.quiz.questionsJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          pools.push({ moduleId: mod.id, moduleTitle: mod.title, questions: parsed });
+        }
+      } catch {
+        // ignore invalid quiz payload
+      }
+    }
+  }
+  return pools;
+}
+
+async function listMockExamHistory(userId: string, careerId: string) {
+  const logs = await prisma.auditLog.findMany({
+    where: {
+      actorUserId: userId,
+      action: 'career.mock_exam.attempt',
+      targetType: 'CareerPath',
+      targetId: careerId,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+    select: { id: true, metadataJson: true, createdAt: true },
+  });
+  return logs.flatMap((row) => {
+    try {
+      const meta = JSON.parse(row.metadataJson || '{}');
+      if (typeof meta?.scorePercentage !== 'number') return [];
+      return [{
+        id: row.id,
+        createdAt: row.createdAt.toISOString(),
+        scorePercentage: meta.scorePercentage,
+        projectedScore2000: meta.projectedScore2000 ?? Math.round(meta.scorePercentage * 20),
+        readinessLevel: String(meta.readinessLevel || 'BASE_INICIAL'),
+        totalQuestions: Number(meta.totalQuestions || 0),
+        correctCount: Number(meta.correctCount || 0),
+        elapsedSeconds: Number(meta.elapsedSeconds || 0),
+      }];
+    } catch {
+      return [];
+    }
+  });
+}
+
+app.get(
+  '/api/careers/:idOrSlug/mock-exam',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.vary('Cookie');
+    const includeUnpublished = req.user?.role === 'ADMIN';
+    const career = await getCareerPathByIdOrSlug(req.params.idOrSlug, {
+      includeUnpublished,
+      userId: req.user!.id,
+    });
+    if (!career) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+
+    const [pools, history] = await Promise.all([
+      loadCareerMockPools(career.id),
+      listMockExamHistory(req.user!.id, career.id),
+    ]);
+    const requestedMax = Math.max(10, Math.min(60, Number(req.query.size) || 30));
+    const exam = buildCareerMockExam(pools, requestedMax, `${req.user!.id}:${career.id}:${history.length}`);
+    res.json({
+      success: true,
+      careerId: career.id,
+      careerTitle: career.title,
+      ...exam,
+      history,
+    });
+  }),
+);
+
+app.post(
+  '/api/careers/:idOrSlug/mock-exam/submit',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const includeUnpublished = req.user?.role === 'ADMIN';
+    const career = await getCareerPathByIdOrSlug(req.params.idOrSlug, {
+      includeUnpublished,
+      userId: req.user!.id,
+    });
+    if (!career) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+
+    const questionIds = req.body?.questionIds;
+    const answers = req.body?.answers;
+    const elapsedSeconds = Number(req.body?.elapsedSeconds) || 0;
+    if (!Array.isArray(questionIds) || questionIds.length === 0 || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
+      return res.status(400).json({ error: 'Datos de simulacro inválidos.' });
+    }
+
+    const pools = await loadCareerMockPools(career.id);
+    const byId = new Map<string, { id: string; moduleId: string; moduleTitle: string; text: string; options: string[]; correctIndex: number }>();
+    for (const pool of pools) {
+      for (const q of pool.questions) {
+        if (q?.id) {
+          byId.set(q.id, {
+            id: q.id,
+            moduleId: pool.moduleId,
+            moduleTitle: pool.moduleTitle,
+            text: q.text,
+            options: q.options,
+            correctIndex: q.correctIndex,
+          });
+        }
+      }
+    }
+    const selectedQuestions = questionIds
+      .map((id) => (typeof id === 'string' ? byId.get(id) : undefined))
+      .filter((q): q is NonNullable<typeof q> => Boolean(q));
+    if (selectedQuestions.length === 0) {
+      return res.status(400).json({ error: 'Las preguntas del simulacro no pertenecen a esta carrera.' });
+    }
+
+    const result = gradeCareerMockExam(selectedQuestions, answers, elapsedSeconds);
+    await recordAuditEvent(req, {
+      action: 'career.mock_exam.attempt',
+      targetType: 'CareerPath',
+      targetId: career.id,
+      metadata: { ...result },
+    });
+    const history = await listMockExamHistory(req.user!.id, career.id);
+    res.json({ success: true, result, history });
+  }),
+);
+
+app.put(
+  '/api/careers/:careerPathId/target-date',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const targetExamDate = String(req.body?.targetExamDate || '').trim();
+    if (!isValidIsoDateOnly(targetExamDate)) {
+      return res.status(400).json({ error: 'Fecha inválida. Usa el formato AAAA-MM-DD.' });
+    }
+    const includeUnpublished = req.user?.role === 'ADMIN' || req.user?.role === 'MENTOR';
+    const career = await getCareerPathByIdOrSlug(req.params.careerPathId, {
+      includeUnpublished,
+      userId: req.user!.id,
+    });
+    if (!career) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+
+    const isStaff = req.user!.role === 'ADMIN' || req.user!.role === 'MENTOR';
+    const targetUserId = isStaff && typeof req.body?.userId === 'string' && req.body.userId.trim()
+      ? req.body.userId.trim()
+      : req.user!.id;
+    if (!isStaff && !career.enrollment) {
+      return res.status(403).json({ error: 'Debes estar inscrito en la ruta para fijar tu fecha meta.' });
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: targetUserId,
+        action: 'career.target_date.set',
+        targetType: 'CareerPath',
+        targetId: career.id,
+        metadataJson: JSON.stringify({ targetExamDate, updatedBy: req.user!.id }),
+      },
+    });
+    const updated = await getCareerPathByIdOrSlug(career.id, {
+      includeUnpublished,
+      userId: targetUserId,
+    });
+    res.json({ success: true, targetExamDate, pacing: updated?.pacing ?? null });
+  }),
+);
+
+app.get(
+  '/api/careers/:careerPathId/monitor',
+  requireRole(['ADMIN', 'MENTOR']),
+  asyncRoute(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    const monitor = await getCareerMonitorRows(req.params.careerPathId);
+    if (!monitor) return res.status(404).json({ error: 'Carrera o ruta no encontrada.' });
+    res.json({ success: true, ...monitor });
   }),
 );
 

@@ -343,7 +343,7 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
       );
     });
     const quiz = AVERSON_QUIZZES_BY_PHASE[phase.order];
-    assert.equal(quiz?.length, 5, `phase ${phase.order} should have 5 quiz questions`);
+    assert.equal(quiz?.length, 15, `phase ${phase.order} should have 15 quiz questions`);
     for (const q of quiz) {
       assert.equal(q.options.length, 4, `question ${q.id} should have 4 options`);
       assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length, `invalid correctIndex in ${q.id}`);
