@@ -1,4 +1,5 @@
 import type { QuizAttemptStatus } from './quizAttemptStatus';
+import type { QuizReinforcementPlan } from './quizReinforcement';
 /**
  * Cliente de API para Academia Giantucchi
  * Gestiona llamadas al backend de Express, RBAC y Google Drive
@@ -931,7 +932,7 @@ export const api = {
     return status;
   },
 
-  async submitQuizAttempt(moduleId: string, answers: Record<number, number>): Promise<{ scorePercentage: number; passed: boolean; attemptsLeft: number; attemptStatus: QuizAttemptStatus; correctIndexes?: Record<number, number>; explanations?: Record<number, string> }> {
+  async submitQuizAttempt(moduleId: string, answers: Record<number, number>): Promise<{ scorePercentage: number; passed: boolean; attemptsLeft: number; attemptStatus: QuizAttemptStatus; correctIndexes?: Record<number, number>; explanations?: Record<number, string>; reinforcement?: QuizReinforcementPlan | null }> {
     const res = await fetch(`/api/modules/${moduleId}/quiz/attempts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

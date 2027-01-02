@@ -1,4 +1,5 @@
 import type { QuizAttemptStatus } from '../lib/quizAttemptStatus';
+import type { QuizReinforcementPlan } from '../lib/quizReinforcement';
 /**
  * Componente de Evaluación e Interacción de Módulo (`ModuleQuizCard.tsx`)
  * Plugin Core: Exámenes & Cuestionarios
@@ -33,6 +34,8 @@ interface ModuleQuizCardProps {
   onExit?: () => void;
   /** Con el examen aprobado, pasa a lo siguiente de la ruta (módulo siguiente o certificado). */
   onContinue?: () => void;
+  /** Salta directo a una lección recomendada para reforzar tras fallar un intento. */
+  onReviewLesson?: (lessonId: string) => void;
 }
 
 export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
@@ -46,6 +49,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
   onPassed,
   onExit,
   onContinue,
+  onReviewLesson,
 }) => {
   const { t, i18n } = useTranslation()
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => getModuleQuestions(module.id));
@@ -73,6 +77,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
   const [timeLeft, setTimeLeft] = useState<number>(timeLimitMinutes * 60);
 
   const [attemptStatus, setAttemptStatus] = useState<QuizAttemptStatus | null>(null);
+  const [reinforcement, setReinforcement] = useState<QuizReinforcementPlan | null>(null);
   const [statusReady, setStatusReady] = useState(!user);
   const [clockNow, setClockNow] = useState(Date.now());
   const serverOffset = useRef(0);
@@ -86,6 +91,8 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
     setAttemptStatus(status);
     setAttemptsUsed(status.attemptsUsed);
     setPassed(status.passed);
+    if (status.reinforcement !== undefined) setReinforcement(status.reinforcement);
+    if (status.passed) setReinforcement(null);
     if (status.passed && status.scorePercentage !== undefined) setScorePercentage(status.scorePercentage);
     setStatusReady(true);
   };
@@ -104,6 +111,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
     const control = { pending: true, nextAt: 0, failures: 0, permanent: false };
     refreshControl.current = control;
     setAttemptStatus(null);
+    setReinforcement(null);
     setAttemptsUsed(0);
     setPassed(false);
     setSubmitted(false);
@@ -216,6 +224,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
       setScorePercentage(result.scorePercentage);
       setPassed(result.passed);
       setSubmitted(true);
+      setReinforcement(result.passed ? null : result.reinforcement ?? result.attemptStatus?.reinforcement ?? null);
       applyStatus(result.attemptStatus);
       if (result.passed) {
         // El aprobado lo decide el servidor: no se recalcula con la nota mínima del navegador.
@@ -286,6 +295,86 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
   const attemptLabel = attemptStatus
     ? t('initialAttemptsRemainingMaxAttempts', '{{initialAttemptsRemaining}}/{{maxAttempts}} iniciales disponibles', { initialAttemptsRemaining: attemptStatus.initialAttemptsRemaining, maxAttempts: attemptStatus.maxAttempts })
     : t('valMaxAttemptsInicialesDisponibles', '{{val}}/{{maxAttempts}} iniciales disponibles', { val: Math.max(0, maxAttempts - attemptsUsed), maxAttempts });
+  const reinforcementPanel =
+    !passed && reinforcement && reinforcement.weakTopics.length > 0 ? (
+      <section
+        aria-label={t('diagnosticoYPlanDeRefuerzo', 'Diagnóstico y Plan de Refuerzo')}
+        className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-4 text-sm text-ink"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-amber-300">
+            {t('planDeRefuerzoCiclico', 'Diagnóstico y Plan de Refuerzo (Ciclo de Mejora)')}
+          </h3>
+          <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 tabular-nums">
+            {reinforcement.scorePercentage}% / {t('metaPct', 'Meta {{pct}}%', { pct: reinforcement.passingScore })}
+          </span>
+        </div>
+
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-canvas border border-line">
+          <div
+            className="h-full rounded-full bg-amber-400 transition-all duration-300"
+            style={{ width: `${Math.min(100, Math.max(4, reinforcement.scorePercentage))}%` }}
+          />
+        </div>
+        <p className="mt-2 text-xs text-ink-soft">
+          {reinforcement.pointsNeeded > 0
+            ? t(
+                'teFaltanPuntosParaAprobar',
+                'Te faltan {{points}} puntos para aprobar ({{missed}} de {{total}} preguntas por reforzar). Refuerza estos temas antes del siguiente intento:',
+                {
+                  points: reinforcement.pointsNeeded,
+                  missed: reinforcement.missedCount,
+                  total: reinforcement.totalCount,
+                },
+              )
+            : t('refuerzaAntesDeReintentar', 'Refuerza estos temas antes de volver a rendir el examen:')}
+        </p>
+
+        <ul className="mt-3 space-y-2.5">
+          {reinforcement.weakTopics.map((item) => (
+            <li
+              key={item.topic}
+              className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-ink">{item.topic}</span>
+                  <span className="rounded-md border border-danger/30 bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger-light tabular-nums">
+                    {item.missedQuestions}/{item.totalQuestions}{' '}
+                    {item.missedQuestions === 1 ? t('fallo', 'por reforzar') : t('fallos', 'por reforzar')}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-muted">{item.actionTip}</p>
+              </div>
+              {item.recommendedLessonId && onReviewLesson && (
+                <button
+                  type="button"
+                  onClick={() => onReviewLesson(item.recommendedLessonId!)}
+                  className="cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg border border-brand-cyan/40 bg-brand-cyan/15 px-3 py-1.5 text-xs font-semibold text-brand-cyan hover:bg-brand-cyan/25 transition-colors"
+                >
+                  {t('repasarLeccion', 'Repasar lección')}
+                  <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {reinforcement.nextCycleSteps.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              {t('pasosAntesDelProximoIntento', 'Pasos antes del próximo intento')}
+            </p>
+            <ul className="mt-1.5 space-y-1 text-xs text-ink-soft">
+              {reinforcement.nextCycleSteps.map((step, idx) => (
+                <li key={idx}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    ) : null;
+
   const waitNotice = attemptStatus?.cooldownUntil ? (
     <div role="status" className="rounded-xl border border-line bg-raised p-4 text-sm text-ink-soft">
       <p className="font-semibold text-ink">{t('preparateParaTuProximoIntento', 'Prepárate para tu próximo intento')}</p>
@@ -409,6 +498,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
           <p role="status" className="text-meta text-ink-soft">{t('tienesUnIntentoAdicionalDisponibleSiNo', 'Tienes un intento adicional disponible. Si no apruebas, habrá una nueva espera.')}</p>
         )}
         {waitNotice}
+        {reinforcementPanel}
         {submitError && <p role="alert" className="text-meta text-danger-light">{submitError}</p>}
         {submitted && (
           <p className="text-meta text-ink-soft">
@@ -486,6 +576,7 @@ export const ModuleQuizCard: React.FC<ModuleQuizCardProps> = ({
       </div>
 
       {waitNotice}
+      {submitted && reinforcementPanel}
       {/* Preguntas */}
       <form onSubmit={handleSubmitQuiz} className="space-y-6">
         {questions.map((q, idx) => {

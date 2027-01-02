@@ -1,3 +1,5 @@
+import type { QuizReinforcementPlan } from './quizReinforcement.js';
+
 export interface QuizAttemptStatus {
   attemptsUsed: number;
   initialAttemptsRemaining: number;
@@ -9,4 +11,5 @@ export interface QuizAttemptStatus {
   serverNow: string;
   dayKey: string;
   resetTimeZone: string;
+  reinforcement?: QuizReinforcementPlan | null;
 }

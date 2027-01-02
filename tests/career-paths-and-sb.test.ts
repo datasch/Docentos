@@ -29,6 +29,7 @@ import {
   AVERSON_YOUTUBE_VIDEOS,
 } from '../server/aversonVeterinariaContent.js';
 import { isDriveVideo, isReadingLesson, supportsPlaybackTracking } from '../src/lib/videoParser.js';
+import { buildQuizReinforcementPlan } from '../src/lib/quizReinforcement.js';
 
 const careers: CareerMatcher[] = GIANTUCCHI_CAREERS.map((c, idx) => ({
   id: `c-${idx + 1}`,
@@ -347,6 +348,11 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
       assert.equal(q.options.length, 4, `question ${q.id} should have 4 options`);
       assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length, `invalid correctIndex in ${q.id}`);
       assert.ok(q.explanation.trim().length > 10, `missing explanation in ${q.id}`);
+      assert.ok(q.topic && q.topic.trim().length >= 5, `missing topic in ${q.id}`);
+      assert.ok(
+        typeof q.lessonOrder === 'number' && q.lessonOrder >= 1 && q.lessonOrder <= phase.lessons.length,
+        `invalid lessonOrder in ${q.id}`,
+      );
     }
   }
   assert.equal(seenVideoIds.size, 26);
@@ -391,4 +397,52 @@ test('assignCareerEnrollmentSchema requires userId or email and defaults enrollL
     assert.equal(ok.data.status, 'ACTIVE');
     assert.equal(ok.data.enrollLinkedCourses, true);
   }
+});
+
+test('buildQuizReinforcementPlan diagnoses weak topics and lesson links without leaking answer keys', () => {
+  const plan = buildQuizReinforcementPlan({
+    questions: [
+      {
+        text: 'Pregunta sobre ADN',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+        topic: 'Bioquímica y ácidos nucleicos',
+        lessonOrder: 1,
+      },
+      {
+        text: 'Pregunta sobre Mendel',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 2,
+        topic: 'Genética Mendeliana',
+        lessonOrder: 3,
+      },
+      {
+        text: 'Pregunta sobre Zoonosis',
+        options: ['A', 'B', 'C', 'D'],
+        correctIndex: 1,
+        topic: 'Microbiología e inmunidad',
+        lessonOrder: 4,
+      },
+    ],
+    answers: { 0: 0, 1: 0, 2: 3 },
+    lessons: [
+      { id: 'l1', order: 1, title: '3.1 Bioquímica' },
+      { id: 'l3', order: 3, title: '3.3 Genética' },
+      { id: 'l4', order: 4, title: '3.4 Microbiología' },
+    ],
+    scorePercentage: 33,
+    passingScore: 80,
+  });
+
+  assert.equal(plan.missedCount, 2);
+  assert.equal(plan.totalCount, 3);
+  assert.equal(plan.pointsNeeded, 47);
+  assert.equal(plan.masteryLevel, 'CRITICAL');
+  assert.equal(plan.weakTopics.length, 2);
+  assert.equal(plan.weakTopics[0].recommendedLessonId, 'l3');
+  assert.equal(plan.weakTopics[1].recommendedLessonId, 'l4');
+  assert.ok(plan.nextCycleSteps.length >= 2);
+  const serialized = JSON.stringify(plan);
+  assert.ok(!serialized.includes('correctIndex'), 'must not expose correctIndex');
+  assert.ok(!serialized.includes('explanation'), 'must not expose explanation');
 });

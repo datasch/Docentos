@@ -584,6 +584,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   1: [
     {
       id: 'vet-q1-1',
+      topic: 'Estructura del examen UNMSM (Área C)',
+      lessonOrder: 1,
       text: 'En el examen de admisión de la UNMSM (Área C — Ciencias de la Salud), ¿cuál es la estructura clásica de preguntas y tiempo?',
       options: [
         '60 preguntas en 2 horas',
@@ -596,6 +598,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q1-2',
+      topic: 'Comprensión lectora DECO e inferencias',
+      lessonOrder: 2,
       text: '¿Qué caracteriza correctamente a una pregunta de INFERENCIA en comprensión lectora?',
       options: [
         'Pide repetir literalmente la primera oración del texto',
@@ -608,6 +612,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q1-3',
+      topic: 'Analogías y relaciones semánticas',
+      lessonOrder: 3,
       text: 'Identifica la pareja análoga exacta para: ESTETOSCOPIO : AUSCULTAR ::',
       options: [
         'MICROSCOPIO : OBSERVAR',
@@ -620,6 +626,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q1-4',
+      topic: 'Principio de certezas (Peor de los casos)',
+      lessonOrder: 4,
       text: 'En una caja hay 5 esferas rojas, 4 azules y 3 verdes. ¿Cuántas debes extraer al azar como mínimo para tener la certeza de obtener 1 de cada color?',
       options: ['3', '8', '10', '12'],
       correctIndex: 2,
@@ -627,6 +635,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q1-5',
+      topic: 'Conectores lógicos y coherencia textual',
+      lessonOrder: 3,
       text: 'Completa con el conector lógico adecuado: «Estudió Biología y Química de forma constante; __________, obtuvo el primer puesto en el simulacro».',
       options: ['sin embargo', 'por consiguiente', 'a pesar de que', 'aunque'],
       correctIndex: 1,
@@ -636,6 +646,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   2: [
     {
       id: 'vet-q2-1',
+      topic: 'Regla de tres y cálculo de dosis',
+      lessonOrder: 1,
       text: 'Un medicamento veterinario se dosifica a 10 mg/kg para un perro de 12 kg. Si el frasco tiene 40 mg/mL, ¿cuántos mL corresponden?',
       options: ['1,5 mL', '3 mL', '4 mL', '12 mL'],
       correctIndex: 1,
@@ -643,6 +655,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q2-2',
+      topic: 'Porcentajes y diluciones',
+      lessonOrder: 1,
       text: '¿Cuántos mililitros de soluto puro hay en 250 mL de una solución al 20 % v/v?',
       options: ['20 mL', '25 mL', '50 mL', '100 mL'],
       correctIndex: 2,
@@ -650,6 +664,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q2-3',
+      topic: 'Logaritmos y cálculo de pH',
+      lessonOrder: 2,
       text: 'Si una solución presenta una concentración de [H+] = 10^-3 M, ¿cuál es su pH?',
       options: ['3', '7', '11', '14'],
       correctIndex: 0,
@@ -657,6 +673,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q2-4',
+      topic: 'Triángulos rectángulos y Pitágoras',
+      lessonOrder: 3,
       text: 'En un triángulo rectángulo cuyos catetos miden 6 m y 8 m, ¿cuánto mide la hipotenusa?',
       options: ['7 m', '9 m', '10 m', '14 m'],
       correctIndex: 2,
@@ -664,6 +682,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q2-5',
+      topic: 'Razones trigonométricas de ángulos notables',
+      lessonOrder: 4,
       text: 'Calcula el valor exacto de: sen(30°) + cos(60°)',
       options: ['0,5', '1', '√3', '2'],
       correctIndex: 1,
@@ -673,6 +693,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   3: [
     {
       id: 'vet-q3-1',
+      topic: 'Bioquímica y ácidos nucleicos (ADN/ARN)',
+      lessonOrder: 1,
       text: '¿Qué par de componentes es exclusivo del ADN frente al ARN?',
       options: [
         'Desoxirribosa y timina',
@@ -685,6 +707,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q3-2',
+      topic: 'Respiración celular aeróbica y ATP',
+      lessonOrder: 2,
       text: '¿En qué etapa de la respiración celular aeróbica se produce la mayor cantidad de ATP?',
       options: [
         'Glucólisis en el citosol',
@@ -697,6 +721,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q3-3',
+      topic: 'Genética Mendeliana (cruces monohíbridos)',
+      lessonOrder: 3,
       text: 'En un cruce monohíbrido entre dos individuos heterocigotos (Aa × Aa) con dominancia completa, ¿cuál es la proporción fenotípica esperada?',
       options: ['1 : 1', '3 : 1', '1 : 2 : 1', '9 : 3 : 3 : 1'],
       correctIndex: 1,
@@ -704,6 +730,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q3-4',
+      topic: 'Microbiología, zoonosis e inmunidad',
+      lessonOrder: 4,
       text: '¿Qué zoonosis bacteriana se transmite frecuentemente por contacto con agua contaminada con orina de roedores infectados?',
       options: ['Parvovirus', 'Rabia', 'Leptospirosis', 'Fasciolasis'],
       correctIndex: 2,
@@ -711,6 +739,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q3-5',
+      topic: 'Anatomía y circulación en vertebrados',
+      lessonOrder: 5,
       text: '¿Cómo es el corazón y la circulación en aves y mamíferos?',
       options: [
         '2 cavidades; circulación simple y completa',
@@ -725,6 +755,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   4: [
     {
       id: 'vet-q4-1',
+      topic: 'Configuración electrónica y tabla periódica',
+      lessonOrder: 1,
       text: 'Un átomo neutro tiene número atómico Z = 17 (Cloro). ¿Cuántos electrones de valencia posee y a qué grupo pertenece?',
       options: [
         '5 electrones — grupo VA',
@@ -737,6 +769,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q4-2',
+      topic: 'Enlace químico (iónico vs covalente)',
+      lessonOrder: 2,
       text: '¿Qué tipo de enlace predomina cuando un metal cede electrones a un no metal con alta electronegatividad (ej. NaCl)?',
       options: ['Enlace iónico', 'Enlace covalente apolar', 'Enlace metálico', 'Puente de hidrógeno'],
       correctIndex: 0,
@@ -744,6 +778,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q4-3',
+      topic: 'Soluciones y molaridad',
+      lessonOrder: 3,
       text: 'Si se disuelven 2 moles de NaCl en agua hasta completar 500 mL de solución, ¿cuál es su molaridad?',
       options: ['1 M', '2 M', '4 M', '0,5 M'],
       correctIndex: 2,
@@ -751,6 +787,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q4-4',
+      topic: 'Funciones orgánicas (-COOH)',
+      lessonOrder: 4,
       text: '¿A qué función orgánica corresponde el grupo funcional -COOH?',
       options: ['Alcohol', 'Aldehído', 'Cetona', 'Ácido carboxílico'],
       correctIndex: 3,
@@ -758,6 +796,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q4-5',
+      topic: 'Estequiometría y relación molar',
+      lessonOrder: 3,
       text: 'Según la ecuación balanceada 2 H2 + O2 → 2 H2O, ¿cuántos moles de H2O se forman a partir de 4 moles de H2 con oxígeno en exceso?',
       options: ['2 moles', '4 moles', '6 moles', '8 moles'],
       correctIndex: 1,
@@ -767,6 +807,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   5: [
     {
       id: 'vet-q5-1',
+      topic: 'Cinemática y MRUV',
+      lessonOrder: 1,
       text: 'Un cuerpo parte del reposo con aceleración constante a = 2 m/s². ¿Qué velocidad tendrá después de 4 segundos?',
       options: ['4 m/s', '8 m/s', '12 m/s', '16 m/s'],
       correctIndex: 1,
@@ -774,6 +816,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q5-2',
+      topic: 'Circuitos eléctricos y Ley de Ohm',
+      lessonOrder: 2,
       text: 'Si una corriente de 2 A circula por una resistencia eléctrica de 10 Ω, ¿cuál es la diferencia de potencial aplicada?',
       options: ['5 V', '12 V', '20 V', '40 V'],
       correctIndex: 2,
@@ -781,6 +825,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q5-3',
+      topic: 'Tilde diacrítica y normativa del español',
+      lessonOrder: 3,
       text: 'Completa correctamente usando tilde diacrítica: «___ sabes que ___ perro necesita su vacuna anual».',
       options: ['Tú — tu', 'Tu — tú', 'Tú — tú', 'Tu — tu'],
       correctIndex: 0,
@@ -788,6 +834,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q5-4',
+      topic: 'Culturas preincas e ingeniería hidráulica',
+      lessonOrder: 4,
       text: '¿Qué cultura preincaica de la costa sur destacó por construir acueductos subterráneos llamados puquios?',
       options: ['Chavín', 'Moche', 'Nazca', 'Tiahuanaco'],
       correctIndex: 2,
@@ -795,6 +843,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q5-5',
+      topic: 'Educación cívica y poderes del Estado',
+      lessonOrder: 5,
       text: '¿Cuáles son los tres poderes del Estado según la Constitución Política del Perú?',
       options: [
         'Judicial, Electoral y Militar',
@@ -809,6 +859,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
   6: [
     {
       id: 'vet-q6-1',
+      topic: 'Estrategia de tiempo en simulacro UNMSM',
+      lessonOrder: 1,
       text: 'Durante un simulacro real de 3 horas, ¿cuál es la mejor estrategia cuando una pregunta te bloquea más de 2,5 minutos?',
       options: [
         'Insistir 10 minutos más hasta resolverla sin avanzar',
@@ -821,6 +873,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q6-2',
+      topic: 'Cuaderno de errores y mejora cíclica',
+      lessonOrder: 1,
       text: '¿Para qué sirve principalmente el cuaderno de errores después de cada simulacro?',
       options: [
         'Registrar el concepto fallado y volver a resolver el problema días después',
@@ -833,6 +887,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q6-3',
+      topic: 'Descanso y preparación las 48 h previas',
+      lessonOrder: 3,
       text: '¿Cuál es la recomendación más efectiva durante las 48 horas previas al examen de admisión?',
       options: [
         'Intentar aprender desde cero todos los temas que no estudiaste en el año',
@@ -845,6 +901,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q6-4',
+      topic: 'Enfoque Una Salud (One Health)',
+      lessonOrder: 2,
       text: '¿Qué resume correctamente el enfoque Una Salud (One Health) clave en Medicina Veterinaria?',
       options: [
         'Tratar solo enfermedades de perros y gatos domésticos',
@@ -857,6 +915,8 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
     {
       id: 'vet-q6-5',
+      topic: 'Protocolo logístico del día del examen',
+      lessonOrder: 3,
       text: '¿Qué elementos básicos debes preparar desde la noche anterior al examen de admisión?',
       options: [
         'Solo una mochila con libros pesados para repasar en el aula',

@@ -20,6 +20,8 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  topic?: string;
+  lessonOrder?: number;
 }
 
 /**
@@ -62,6 +64,10 @@ function limpiarPreguntas(questions: QuizQuestion[]): QuizQuestion[] {
         options: rawOptions,
         correctIndex: validIndex,
         explanation: String(q.explanation || '').trim() || 'Respuesta validada por el temario del módulo.',
+        ...(typeof q.topic === 'string' && q.topic.trim() ? { topic: q.topic.trim() } : {}),
+        ...(typeof q.lessonOrder === 'number' && Number.isInteger(q.lessonOrder) && q.lessonOrder > 0
+          ? { lessonOrder: q.lessonOrder }
+          : {}),
       };
     })
     .filter((q): q is QuizQuestion => q !== null && q.text.length > 0 && q.options.length >= 2);

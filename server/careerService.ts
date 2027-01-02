@@ -148,10 +148,12 @@ export async function listCareerPaths(options: { includeUnpublished?: boolean; u
   });
 
   if (!options.userId) {
-    return careers.map((c) => decorateCareer(c, new Set(), new Map(), null));
+    const allQuizzes = await prisma.moduleQuiz.findMany({ select: { moduleId: true } });
+    const quizModuleIds = new Set(allQuizzes.map((q) => q.moduleId));
+    return careers.map((c) => decorateCareer(c, new Set(), new Map(), null, quizModuleIds, new Map()));
   }
 
-  const [completedVideos, completions, enrollments] = await Promise.all([
+  const [completedVideos, completions, enrollments, allQuizzes, quizAttempts] = await Promise.all([
     prisma.userProgress.findMany({
       where: { userId: options.userId, completed: true },
       select: { videoId: true },
@@ -164,13 +166,29 @@ export async function listCareerPaths(options: { includeUnpublished?: boolean; u
       where: { userId: options.userId },
       select: { careerPathId: true, status: true, source: true, enrolledAt: true },
     }),
+    prisma.moduleQuiz.findMany({ select: { moduleId: true } }),
+    prisma.quizAttempt.findMany({
+      where: { userId: options.userId },
+      select: { moduleId: true, scorePercentage: true, passed: true },
+    }),
   ]);
 
   const completedVideoIds = new Set(completedVideos.map((v) => v.videoId));
   const completionMap = new Map(completions.map((comp) => [comp.activityId, comp]));
   const enrollmentMap = new Map(enrollments.map((e) => [e.careerPathId, e]));
+  const quizModuleIds = new Set(allQuizzes.map((q) => q.moduleId));
+  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number }>();
+  for (const att of quizAttempts) {
+    const prev = quizStatusByModule.get(att.moduleId);
+    quizStatusByModule.set(att.moduleId, {
+      passed: Boolean(prev?.passed || att.passed),
+      bestScore: Math.max(prev?.bestScore ?? 0, att.scorePercentage),
+    });
+  }
 
-  return careers.map((c) => decorateCareer(c, completedVideoIds, completionMap, enrollmentMap.get(c.id) || null));
+  return careers.map((c) =>
+    decorateCareer(c, completedVideoIds, completionMap, enrollmentMap.get(c.id) || null, quizModuleIds, quizStatusByModule),
+  );
 }
 
 export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { includeUnpublished?: boolean; userId?: string } = {}) {
@@ -192,10 +210,11 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
   }
 
   if (!options.userId) {
-    return decorateCareer(career, new Set(), new Map(), null);
+    const allQuizzes = await prisma.moduleQuiz.findMany({ select: { moduleId: true } });
+    return decorateCareer(career, new Set(), new Map(), null, new Set(allQuizzes.map((q) => q.moduleId)), new Map());
   }
 
-  const [completedVideos, completions, enrollment] = await Promise.all([
+  const [completedVideos, completions, enrollment, allQuizzes, quizAttempts] = await Promise.all([
     prisma.userProgress.findMany({
       where: { userId: options.userId, completed: true },
       select: { videoId: true },
@@ -208,13 +227,30 @@ export async function getCareerPathByIdOrSlug(idOrSlug: string, options: { inclu
       where: { userId_careerPathId: { userId: options.userId, careerPathId: career.id } },
       select: { careerPathId: true, status: true, source: true, enrolledAt: true },
     }),
+    prisma.moduleQuiz.findMany({ select: { moduleId: true } }),
+    prisma.quizAttempt.findMany({
+      where: { userId: options.userId },
+      select: { moduleId: true, scorePercentage: true, passed: true },
+    }),
   ]);
+
+  const quizModuleIds = new Set(allQuizzes.map((q) => q.moduleId));
+  const quizStatusByModule = new Map<string, { passed: boolean; bestScore: number }>();
+  for (const att of quizAttempts) {
+    const prev = quizStatusByModule.get(att.moduleId);
+    quizStatusByModule.set(att.moduleId, {
+      passed: Boolean(prev?.passed || att.passed),
+      bestScore: Math.max(prev?.bestScore ?? 0, att.scorePercentage),
+    });
+  }
 
   return decorateCareer(
     career,
     new Set(completedVideos.map((v) => v.videoId)),
     new Map(completions.map((comp) => [comp.activityId, comp])),
     enrollment,
+    quizModuleIds,
+    quizStatusByModule,
   );
 }
 
@@ -223,6 +259,8 @@ export function decorateCareer(
   completedVideoIds: Set<string>,
   completionMap: Map<string, { status: string; evidenceUrl: string | null; notes: string | null; completedAt: Date | null }>,
   enrollment: { status: string; source: string; enrolledAt: Date } | null,
+  quizModuleIds: Set<string> = new Set(),
+  quizStatusByModule: Map<string, { passed: boolean; bestScore: number }> = new Map(),
 ) {
   let totalItems = 0;
   let completedItems = 0;
@@ -411,6 +449,31 @@ export function decorateCareer(
 
   const progressPercent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
+  const uniqueCareerQuizModuleIds = new Set<string>();
+  for (const s of career.stages || []) {
+    for (const link of s.courses || []) {
+      for (const m of link.course?.modules || []) {
+        if (quizModuleIds.has(m.id)) {
+          uniqueCareerQuizModuleIds.add(m.id);
+        }
+      }
+    }
+  }
+  let passedQuizzes = 0;
+  let failedPendingQuizzes = 0;
+  const bestScores: number[] = [];
+  for (const modId of uniqueCareerQuizModuleIds) {
+    const st = quizStatusByModule.get(modId);
+    if (!st) continue;
+    bestScores.push(st.bestScore);
+    if (st.passed) passedQuizzes += 1;
+    else failedPendingQuizzes += 1;
+  }
+  const totalQuizzes = uniqueCareerQuizModuleIds.size;
+  const averageBestScore =
+    bestScores.length > 0 ? Math.round(bestScores.reduce((acc, v) => acc + v, 0) / bestScores.length) : null;
+  const masteryPercent = totalQuizzes > 0 ? Math.round((passedQuizzes / totalQuizzes) * 100) : 0;
+
   return {
     id: career.id,
     slug: career.slug,
@@ -434,6 +497,13 @@ export function decorateCareer(
       totalRequiredItems: totalItems,
       completedRequiredItems: completedItems,
       progressPercent,
+    },
+    quizMastery: {
+      totalQuizzes,
+      passedQuizzes,
+      failedPendingQuizzes,
+      averageBestScore,
+      masteryPercent,
     },
     journey: {
       isCompleted: totalItems > 0 && completedItems === totalItems,

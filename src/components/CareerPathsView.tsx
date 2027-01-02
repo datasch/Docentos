@@ -182,6 +182,13 @@ export interface CareerPathItem {
     completedRequiredItems: number;
     progressPercent: number;
   };
+  quizMastery?: {
+    totalQuizzes: number;
+    passedQuizzes: number;
+    failedPendingQuizzes: number;
+    averageBestScore: number | null;
+    masteryPercent: number;
+  };
   journey: CareerJourney;
   stages: CareerStageItem[];
 }
@@ -1506,6 +1513,29 @@ export const CareerPathsView: React.FC<CareerPathsViewProps> = ({
                         </p>
                       </div>
                     </div>
+
+                    {selectedCareer.quizMastery && selectedCareer.quizMastery.totalQuizzes > 0 && (
+                      <div className="rounded-xl border border-cyan-500/25 bg-white/85 dark:bg-slate-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 text-slate-700 dark:text-white/80">
+                          <span className="font-semibold text-cyan-700 dark:text-cyan-300">
+                            {t('careers.quizMasteryLabel', 'Exámenes aprobados')}:{' '}
+                            {selectedCareer.quizMastery.passedQuizzes} / {selectedCareer.quizMastery.totalQuizzes}
+                          </span>
+                          {selectedCareer.quizMastery.averageBestScore !== null && (
+                            <span className="text-slate-500 dark:text-white/60">
+                              • {t('careers.quizMasteryAvg', 'Promedio')}: {selectedCareer.quizMastery.averageBestScore}%
+                            </span>
+                          )}
+                        </div>
+                        {selectedCareer.quizMastery.failedPendingQuizzes > 0 && (
+                          <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            {t('careers.quizPendingReinforcement', '{{count}} módulo(s) por reforzar', {
+                              count: selectedCareer.quizMastery.failedPendingQuizzes,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       {selectedCareer.journey.nextCourse && (

@@ -392,7 +392,7 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
       publishedAt: null,
       isDemo: false,
       openToAllRegistered: false,
-      sequentialUnlock: false,
+      sequentialUnlock: true,
       category: 'Preparación Preuniversitaria',
       coverImage: '/logo.avif',
     },
@@ -400,6 +400,7 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
       published: false,
       openToAllRegistered: false,
       isDemo: false,
+      sequentialUnlock: true,
     },
   });
 

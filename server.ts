@@ -107,6 +107,7 @@ import { prisma } from './server/prisma.js';
 import { config } from './server/config.js';
 import { allowSeoJsonLd, cspDirectives } from './server/csp.js';
 import { safeExternalUrl, safeLandingLink } from './src/lib/safeUrl.js';
+import { buildQuizReinforcementPlan, type QuizReinforcementPlan } from './src/lib/quizReinforcement.js';
 import { LISTENING_LIMITS } from './src/lib/listening.js';
 import {
   createListeningSchema,
@@ -1221,7 +1222,7 @@ app.get(
           where: { module: { courseId: AVERSON_COURSE_ID } },
         }),
       ]);
-      if (staleLessons > 0 || quizRows < 6) {
+      if (staleLessons > 0 || quizRows < 6 || !course.sequentialUnlock) {
         await provisionAversonVeterinariaCourse(req.user.id);
         const refreshed = await prisma.course.findUnique({
           where: { id: req.params.courseId },
@@ -1257,6 +1258,7 @@ app.get(
         if (refreshed) {
           course.modules = refreshed.modules;
           course.resources = refreshed.resources;
+          course.sequentialUnlock = refreshed.sequentialUnlock;
         }
       }
     }
@@ -5656,6 +5658,28 @@ app.get(
   }),
 );
 
+async function computeModuleReinforcement(
+  moduleId: string,
+  answers: Record<string, number> | Record<number, number>,
+  scorePercentage: number,
+  passingScore: number,
+): Promise<QuizReinforcementPlan | null> {
+  const questions = await getQuizByModuleId(moduleId);
+  if (questions.length === 0) return null;
+  const lessons = await prisma.videoDriveLink.findMany({
+    where: { moduleId },
+    select: { id: true, order: true, title: true },
+    orderBy: { order: 'asc' },
+  });
+  return buildQuizReinforcementPlan({
+    questions,
+    answers,
+    lessons,
+    scorePercentage,
+    passingScore,
+  });
+}
+
 app.get(
   '/api/modules/:moduleId/quiz/attempt-status',
   requireAuthenticated,
@@ -5663,12 +5687,37 @@ app.get(
     const moduleId = req.params.moduleId;
     if (!(await userHasModuleAccess(req.user, moduleId))) return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
     const settings = await loadQuizSettings();
+    const passingScore = typeof settings.passingScore === 'number' && settings.passingScore > 0 && settings.passingScore <= 100
+      ? settings.passingScore : 80;
     const userId = req.user!.id;
     const status = await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}), hashtext(${moduleId}))`;
       return getQuizAttemptStatus(tx, userId, moduleId, settings);
     });
-    res.set('Cache-Control', 'no-store').json(status);
+    let reinforcement: QuizReinforcementPlan | null = null;
+    if (!status.passed && status.attemptsUsed > 0) {
+      const lastAttempt = await prisma.quizAttempt.findFirst({
+        where: { userId, moduleId },
+        orderBy: { createdAt: 'desc' },
+        select: { answersJson: true, scorePercentage: true },
+      });
+      if (lastAttempt) {
+        try {
+          const parsedAnswers = JSON.parse(lastAttempt.answersJson || '{}');
+          if (parsedAnswers && typeof parsedAnswers === 'object' && !Array.isArray(parsedAnswers)) {
+            reinforcement = await computeModuleReinforcement(
+              moduleId,
+              parsedAnswers,
+              lastAttempt.scorePercentage,
+              passingScore,
+            );
+          }
+        } catch {
+          reinforcement = null;
+        }
+      }
+    }
+    res.set('Cache-Control', 'no-store').json({ ...status, reinforcement });
   }),
 );
 
@@ -5722,11 +5771,18 @@ app.post(
       });
     }
     if ('alreadyPassed' in result) return res.status(409).json({ error: 'Este examen ya está aprobado.', attemptStatus: result.attemptStatus });
+    let reinforcement: QuizReinforcementPlan | null = null;
     if (result.passed) {
       const modulo = await prisma.module.findUnique({ where: { id: moduleId }, select: { courseId: true } });
       if (modulo) await calculateCourseProgress(userId, modulo.courseId);
+    } else {
+      reinforcement = await computeModuleReinforcement(moduleId, answers, result.scorePercentage, passingScore);
     }
-    res.json(result);
+    res.json({
+      ...result,
+      reinforcement,
+      attemptStatus: { ...result.attemptStatus, reinforcement },
+    });
   }),
 );
 
@@ -7418,15 +7474,19 @@ app.get(
       const hasActiveAverson = careers.some(
         (c) => c.slug === AVERSON_CAREER_SLUG && c.enrollment?.status === 'ACTIVE',
       );
-      const [staleLessons, quizRows] = await Promise.all([
+      const [staleLessons, quizRows, aversonCourse] = await Promise.all([
         prisma.videoDriveLink.count({
           where: { module: { courseId: AVERSON_COURSE_ID }, source: { not: 'YOUTUBE' } },
         }),
         prisma.moduleQuiz.count({
           where: { module: { courseId: AVERSON_COURSE_ID } },
         }),
+        prisma.course.findUnique({
+          where: { id: AVERSON_COURSE_ID },
+          select: { sequentialUnlock: true },
+        }),
       ]);
-      if (!hasActiveAverson || staleLessons > 0 || quizRows < 6) {
+      if (!hasActiveAverson || staleLessons > 0 || quizRows < 6 || !aversonCourse?.sequentialUnlock) {
         await provisionAversonVeterinariaCourse(req.user.id);
         careers = await listCareerPaths({
           includeUnpublished,

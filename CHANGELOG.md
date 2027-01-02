@@ -12,6 +12,21 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.4.0] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **Motor cíclico de exámenes interactivos y plan de refuerzo para todas las carreras (`src/lib/quizReinforcement.ts`).** Tras cada intento no aprobado (y al regresar durante el tiempo de enfriamiento), el servidor calcula los temas débiles y los enlaza con la lección exacta que el alumno debe repasar —sin filtrar nunca la respuesta correcta ni la explicación—.
+- **Panel de Diagnóstico y Plan de Refuerzo en `ModuleQuizCard.tsx` + enlace directo «Repasar lección».** Muestra barra de dominio vs meta, puntos faltantes, lista de temas a reforzar con acceso directo al video/guía en `CourseViewer.tsx` y pasos del ciclo antes del siguiente intento.
+- **Dominio real de exámenes en `/careers` (`server/careerService.ts`, `CareerPathsView.tsx`).** Cada ruta de aprendizaje expone `quizMastery` (`passedQuizzes / totalQuizzes`, promedio de mejor puntaje y alerta de módulos pendientes de refuerzo).
+- **Metadatos `topic` y `lessonOrder` en `QuizQuestion` (`server/quizService.ts`)** aplicados a las 30 preguntas de Medicina Veterinaria (`server/aversonVeterinariaContent.ts`).
+
+### Changed
+
+- **Progresión secuencial cíclica activada en Medicina Veterinaria (`server/privateCourses.ts`, `server.ts`).** `sequentialUnlock: true` exige completar las clases y aprobar el examen de cada fase (`≥ 80 %`) antes de abrir la siguiente; la auto-actualización en `GET /api/careers` y `GET /api/courses/:courseId` lo aplica automáticamente en producción.
+
 ## [2.3.4] - 2027-01-01
 
 **No migra el esquema de base de datos.**

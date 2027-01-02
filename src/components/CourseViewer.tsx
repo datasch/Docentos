@@ -1611,6 +1611,16 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
                   courseId={course.id}
                   user={currentUser}
                   onExit={cerrarExamen}
+                  onReviewLesson={(lessonId) => {
+                    const indice = examenModuleIndex ?? activeModuleIndex;
+                    const mod = course.modules[indice];
+                    const vidIdx = mod?.videos?.findIndex((v) => v.id === lessonId) ?? -1;
+                    if (vidIdx >= 0) {
+                      openLesson(indice, vidIdx);
+                    } else {
+                      cerrarExamen();
+                    }
+                  }}
                   onContinue={() => {
                     // Aprobado el examen, la ruta sigue: primera lección del módulo
                     // siguiente o, si era el examen final, vuelta a la ruta y al certificado.
