@@ -41,6 +41,7 @@ import {
   UserCheck,
   Clock,
   Send,
+  Sparkles,
 } from 'lucide-react';
 import { api, type AppNotification } from '../lib/api';
 import { LESSON_FOCUS_EVENT, LESSON_PANEL_STORAGE_KEY, NOTIFICATION_EVENT, type LessonFocus } from '../lib/useNotifications';
@@ -78,6 +79,8 @@ import { CoursePanel, PanelTabId } from './course/CoursePanel';
 import { DocentOSPlayer } from './course/DocentOSPlayer';
 import { SyllabusTree } from './course/SyllabusTree';
 import { NotesPanel } from './course/NotesPanel';
+import { TutorPanel } from './course/TutorPanel';
+import { isTutorExperimentEnabledForUser } from '../lib/tutorExperiment';
 import { ResourcesPanel, groupResources } from './course/ResourcesPanel';
 import { SessionsPanel } from './course/SessionsPanel';
 import { MentorshipPanel } from './course/MentorshipPanel';
@@ -227,10 +230,11 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   const [pickedByUser, setPickedByUser] = useState(
     initialModuleIndex !== undefined || initialVideoIndex !== undefined,
   );
+  const isTutorEnabled = isTutorExperimentEnabledForUser(currentUser, course.id);
   const [activePanel, setActivePanel] = useState<PanelTabId>(() => {
     // Tras recargar: la misma pestaña que se estaba usando.
     const fromUrl = new URLSearchParams(window.location.search).get('panel');
-    if (isModal && (fromUrl === 'resources' || fromUrl === 'sessions' || fromUrl === 'notes' || fromUrl === 'mentorship' || (fromUrl === 'syllabus' && !hideSyllabus))) {
+    if (isModal && (fromUrl === 'resources' || fromUrl === 'sessions' || fromUrl === 'notes' || (fromUrl === 'tutor' && isTutorEnabled) || fromUrl === 'mentorship' || (fromUrl === 'syllabus' && !hideSyllabus))) {
       return fromUrl;
     }
     // Desde un aviso de respuesta: se abre directamente la conversación.
@@ -261,8 +265,10 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
   useEffect(() => {
     if (hideSyllabus && activePanel === 'syllabus') {
       setActivePanel('sessions');
+    } else if (!isTutorEnabled && activePanel === 'tutor') {
+      setActivePanel(hideSyllabus ? 'sessions' : 'syllabus');
     }
-  }, [hideSyllabus, activePanel]);
+  }, [hideSyllabus, isTutorEnabled, activePanel]);
 
   const [effectiveMentor, setEffectiveMentor] = useState<{ id: string; name: string; email: string; avatarUrl?: string | null } | null>(
     course.assignedMentor || (course.mentors && course.mentors.length > 0 ? course.mentors[0] : null) || null,
@@ -2199,6 +2205,23 @@ export const CourseViewer: React.FC<CourseViewerProps> = ({
                       />
                     ),
                   },
+                  ...(isTutorEnabled
+                    ? [
+                        {
+                          id: 'tutor' as const,
+                          label: t('viewer.tutorTab', 'Tutor'),
+                          icon: Sparkles,
+                          content: (
+                            <TutorPanel
+                              videoId={currentVideo?.id}
+                              videoTitle={currentVideo?.title}
+                              notesCount={videoNotes.length}
+                              hasAccess={hasAccess}
+                            />
+                          ),
+                        },
+                      ]
+                    : []),
                   {
                     id: 'mentorship',
                     label: t('nav.mentorship', 'Mentoría'),

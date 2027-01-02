@@ -55,6 +55,7 @@ import type {
 } from './courseNps';
 
 import { apiRequest as fetch, ApiRequestError } from './apiRequest';
+import type { TutorChatTurn, TutorFeedbackRecord, TutorMode } from './tutorExperiment';
 import type { WatchRanges } from './watchProgress';
 
 export type AppNotificationType = 'qna.question' | 'qna.answered' | 'listening.message';
@@ -1023,6 +1024,66 @@ export const api = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'No se pudo guardar la fecha meta.');
+    }
+    return res.json();
+  },
+
+  async getVideoTutorSession(videoId: string): Promise<{
+    success: boolean;
+    videoTitle: string;
+    notesCount: number;
+    turns: TutorChatTurn[];
+    latestFeedback: TutorFeedbackRecord | null;
+  }> {
+    const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/tutor/session?_t=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo cargar tu tutor IA.');
+    }
+    return res.json();
+  },
+
+  async sendVideoTutorMessage(
+    videoId: string,
+    payload: { message: string; mode: TutorMode },
+  ): Promise<{
+    success: boolean;
+    studentTurn?: TutorChatTurn;
+    turn: TutorChatTurn;
+    notesCount: number;
+    provider: string;
+    model: string;
+  }> {
+    const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/tutor/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo enviar tu consulta al tutor IA.');
+    }
+    return res.json();
+  },
+
+  async submitVideoTutorFeedback(
+    videoId: string,
+    payload: { rating: number; reason?: string },
+  ): Promise<{
+    success: boolean;
+    feedback: TutorFeedbackRecord;
+    recoveryTurn: TutorChatTurn | null;
+  }> {
+    const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/tutor/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'No se pudo guardar tu calificación.');
     }
     return res.json();
   },

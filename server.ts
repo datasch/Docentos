@@ -117,6 +117,14 @@ import {
 } from './src/lib/quizRotation.js';
 import { buildCareerMockExam, gradeCareerMockExam } from './src/lib/careerMockExam.js';
 import { isValidIsoDateOnly } from './src/lib/careerPacing.js';
+import {
+  isTutorExperimentEnabledForUser,
+  validateTutorFeedbackInput,
+  type TutorChatTurn,
+  type TutorFeedbackRecord,
+  type TutorMode,
+} from './src/lib/tutorExperiment.js';
+import { generateVideoTutorReply } from './server/tutorService.js';
 import { LISTENING_LIMITS } from './src/lib/listening.js';
 import {
   createListeningSchema,
@@ -2931,6 +2939,402 @@ app.get(
         createdAt: note.createdAt.toISOString(),
       })),
     });
+  }),
+);
+
+app.get(
+  '/api/videos/:videoId/tutor/session',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const videoId = req.params.videoId;
+    if (!(await userHasVideoAccess(req.user, videoId))) {
+      return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
+    }
+    const video = await prisma.videoDriveLink.findUnique({
+      where: { id: videoId },
+      select: {
+        id: true,
+        title: true,
+        module: { select: { courseId: true } },
+      },
+    });
+    if (!video) return res.status(404).json({ error: 'Lección no encontrada.' });
+    if (!isTutorExperimentEnabledForUser(req.user, video.module.courseId)) {
+      return res.status(403).json({ error: 'El Tutor IA experimental no está habilitado para esta cuenta.' });
+    }
+    const [notesCount, turnLogs, feedbackLog] = await Promise.all([
+      prisma.videoNote.count({ where: { videoId, userId: req.user!.id } }),
+      prisma.auditLog.findMany({
+        where: {
+          actorUserId: req.user!.id,
+          action: 'tutor.chat.turn',
+          targetType: 'Video',
+          targetId: videoId,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 24,
+        select: { id: true, metadataJson: true, createdAt: true },
+      }),
+      prisma.auditLog.findFirst({
+        where: {
+          actorUserId: req.user!.id,
+          action: 'tutor.feedback.submitted',
+          targetType: 'Video',
+          targetId: videoId,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, metadataJson: true, createdAt: true },
+      }),
+    ]);
+    const turns: TutorChatTurn[] = [...turnLogs].reverse().flatMap((row) => {
+      try {
+        const meta = JSON.parse(row.metadataJson || '{}');
+        if (!meta?.role || typeof meta?.text !== 'string') return [];
+        return [{
+          id: row.id,
+          role: meta.role,
+          mode: (meta.mode || 'chat') as TutorMode,
+          text: meta.text,
+          examples: Array.isArray(meta.examples) ? meta.examples : undefined,
+          practiceQuestions: Array.isArray(meta.practiceQuestions) ? meta.practiceQuestions : undefined,
+          notesInsights: typeof meta.notesInsights === 'string' ? meta.notesInsights : null,
+          followUpTip: typeof meta.followUpTip === 'string' ? meta.followUpTip : null,
+          provider: typeof meta.provider === 'string' ? meta.provider : undefined,
+          model: typeof meta.model === 'string' ? meta.model : undefined,
+          isRecovery: Boolean(meta.isRecovery),
+          createdAt: row.createdAt.toISOString(),
+        }];
+      } catch {
+        return [];
+      }
+    });
+    let latestFeedback: TutorFeedbackRecord | null = null;
+    if (feedbackLog) {
+      try {
+        const meta = JSON.parse(feedbackLog.metadataJson || '{}');
+        if (typeof meta?.rating === 'number') {
+          latestFeedback = {
+            id: feedbackLog.id,
+            rating: meta.rating,
+            reason: typeof meta.reason === 'string' ? meta.reason : null,
+            isCritical: Boolean(meta.isCritical),
+            createdAt: feedbackLog.createdAt.toISOString(),
+          };
+        }
+      } catch {
+        latestFeedback = null;
+      }
+    }
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      videoTitle: video.title,
+      notesCount,
+      turns,
+      latestFeedback,
+    });
+  }),
+);
+
+app.post(
+  '/api/videos/:videoId/tutor/chat',
+  requireAuthenticated,
+  securityLimits.expensive,
+  asyncRoute(async (req, res) => {
+    const videoId = req.params.videoId;
+    if (!(await userHasVideoAccess(req.user, videoId))) {
+      return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
+    }
+    const video = await prisma.videoDriveLink.findUnique({
+      where: { id: videoId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        module: {
+          select: {
+            title: true,
+            courseId: true,
+            course: { select: { title: true } },
+          },
+        },
+      },
+    });
+    if (!video) return res.status(404).json({ error: 'Lección no encontrada.' });
+    if (!isTutorExperimentEnabledForUser(req.user, video.module.courseId)) {
+      return res.status(403).json({ error: 'El Tutor IA experimental no está habilitado para esta cuenta.' });
+    }
+    const message = String(req.body?.message || '').trim().slice(0, 1200);
+    if (!message) return res.status(400).json({ error: 'Escribe una pregunta o mensaje para tu tutor.' });
+    const rawMode = String(req.body?.mode || 'chat');
+    const allowedModes = ['chat', 'quiz_me', 'examples', 'review_notes'] as const;
+    const mode: TutorMode = (allowedModes as readonly string[]).includes(rawMode) ? (rawMode as TutorMode) : 'chat';
+
+    const [notes, historyLogs] = await Promise.all([
+      prisma.videoNote.findMany({
+        where: { videoId, userId: req.user!.id },
+        orderBy: { timestampSeconds: 'asc' },
+        take: 15,
+        select: { content: true, timestampSeconds: true },
+      }),
+      prisma.auditLog.findMany({
+        where: {
+          actorUserId: req.user!.id,
+          action: 'tutor.chat.turn',
+          targetType: 'Video',
+          targetId: videoId,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 6,
+        select: { metadataJson: true },
+      }),
+    ]);
+
+    const history = [...historyLogs].reverse().flatMap((row) => {
+      try {
+        const meta = JSON.parse(row.metadataJson || '{}');
+        if (meta?.role && typeof meta?.text === 'string') {
+          return [{ role: meta.role as 'student' | 'tutor', text: meta.text }];
+        }
+        return [];
+      } catch {
+        return [];
+      }
+    });
+
+    const studentLog = await prisma.auditLog.create({
+      data: {
+        actorUserId: req.user!.id,
+        action: 'tutor.chat.turn',
+        targetType: 'Video',
+        targetId: videoId,
+        metadataJson: JSON.stringify({ role: 'student', mode, text: message }),
+      },
+    });
+
+    const generated = await generateVideoTutorReply({
+      courseTitle: video.module.course.title,
+      moduleTitle: video.module.title,
+      videoTitle: video.title,
+      videoGuide: video.description || '',
+      studentName: req.user!.name || req.user!.email,
+      notes,
+      history,
+      userMessage: message,
+      mode,
+    });
+
+    const tutorLog = await prisma.auditLog.create({
+      data: {
+        actorUserId: req.user!.id,
+        action: 'tutor.chat.turn',
+        targetType: 'Video',
+        targetId: videoId,
+        metadataJson: JSON.stringify({
+          role: 'tutor',
+          mode,
+          text: generated.reply,
+          examples: generated.examples,
+          practiceQuestions: generated.practiceQuestions,
+          notesInsights: generated.notesInsights,
+          followUpTip: generated.followUpTip,
+          provider: generated.provider,
+          model: generated.model,
+          isRecovery: false,
+        }),
+      },
+    });
+
+    const studentTurn: TutorChatTurn = {
+      id: studentLog.id,
+      role: 'student',
+      mode,
+      text: message,
+      createdAt: studentLog.createdAt.toISOString(),
+    };
+    const turn: TutorChatTurn = {
+      id: tutorLog.id,
+      role: 'tutor',
+      mode,
+      text: generated.reply,
+      examples: generated.examples,
+      practiceQuestions: generated.practiceQuestions,
+      notesInsights: generated.notesInsights,
+      followUpTip: generated.followUpTip,
+      provider: generated.provider,
+      model: generated.model,
+      isRecovery: false,
+      createdAt: tutorLog.createdAt.toISOString(),
+    };
+
+    res.json({
+      success: true,
+      studentTurn,
+      turn,
+      notesCount: notes.length,
+      provider: generated.provider,
+      model: generated.model,
+    });
+  }),
+);
+
+app.post(
+  '/api/videos/:videoId/tutor/feedback',
+  requireAuthenticated,
+  asyncRoute(async (req, res) => {
+    const videoId = req.params.videoId;
+    if (!(await userHasVideoAccess(req.user, videoId))) {
+      return res.status(403).json({ error: 'No tienes acceso a este contenido.' });
+    }
+    const video = await prisma.videoDriveLink.findUnique({
+      where: { id: videoId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        module: {
+          select: {
+            title: true,
+            courseId: true,
+            course: { select: { title: true } },
+          },
+        },
+      },
+    });
+    if (!video) return res.status(404).json({ error: 'Lección no encontrada.' });
+    if (!isTutorExperimentEnabledForUser(req.user, video.module.courseId)) {
+      return res.status(403).json({ error: 'El Tutor IA experimental no está habilitado para esta cuenta.' });
+    }
+
+    const check = validateTutorFeedbackInput(req.body?.rating, req.body?.reason);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
+    }
+
+    const fbLog = await prisma.auditLog.create({
+      data: {
+        actorUserId: req.user!.id,
+        action: 'tutor.feedback.submitted',
+        targetType: 'Video',
+        targetId: videoId,
+        metadataJson: JSON.stringify({
+          rating: check.rating,
+          reason: check.reason,
+          isCritical: check.isCritical,
+          courseId: video.module.courseId,
+          videoTitle: video.title,
+        }),
+      },
+    });
+
+    const feedback: TutorFeedbackRecord = {
+      id: fbLog.id,
+      rating: check.rating,
+      reason: check.reason,
+      isCritical: check.isCritical,
+      createdAt: fbLog.createdAt.toISOString(),
+    };
+
+    let recoveryTurn: TutorChatTurn | null = null;
+    if (check.isCritical) {
+      await prisma.auditLog.create({
+        data: {
+          actorUserId: req.user!.id,
+          action: 'tutor.feedback.critical',
+          targetType: 'Video',
+          targetId: videoId,
+          metadataJson: JSON.stringify({
+            studentEmail: req.user!.email,
+            studentName: req.user!.name,
+            courseId: video.module.courseId,
+            videoTitle: video.title,
+            rating: check.rating,
+            reason: check.reason,
+          }),
+        },
+      });
+
+      const [notes, historyLogs] = await Promise.all([
+        prisma.videoNote.findMany({
+          where: { videoId, userId: req.user!.id },
+          orderBy: { timestampSeconds: 'asc' },
+          take: 15,
+          select: { content: true, timestampSeconds: true },
+        }),
+        prisma.auditLog.findMany({
+          where: {
+            actorUserId: req.user!.id,
+            action: 'tutor.chat.turn',
+            targetType: 'Video',
+            targetId: videoId,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 6,
+          select: { metadataJson: true },
+        }),
+      ]);
+      const history = [...historyLogs].reverse().flatMap((row) => {
+        try {
+          const meta = JSON.parse(row.metadataJson || '{}');
+          if (meta?.role && typeof meta?.text === 'string') {
+            return [{ role: meta.role as 'student' | 'tutor', text: meta.text }];
+          }
+          return [];
+        } catch {
+          return [];
+        }
+      });
+
+      const recovery = await generateVideoTutorReply({
+        courseTitle: video.module.course.title,
+        moduleTitle: video.module.title,
+        videoTitle: video.title,
+        videoGuide: video.description || '',
+        studentName: req.user!.name || req.user!.email,
+        notes,
+        history,
+        userMessage: `El alumno calificó la sesión con ${check.rating}/5 por el siguiente motivo: ${check.reason}`,
+        mode: 'recovery',
+        lowRatingReason: check.reason,
+      });
+
+      const recoveryLog = await prisma.auditLog.create({
+        data: {
+          actorUserId: req.user!.id,
+          action: 'tutor.chat.turn',
+          targetType: 'Video',
+          targetId: videoId,
+          metadataJson: JSON.stringify({
+            role: 'tutor',
+            mode: 'recovery',
+            text: recovery.reply,
+            examples: recovery.examples,
+            practiceQuestions: recovery.practiceQuestions,
+            notesInsights: recovery.notesInsights,
+            followUpTip: recovery.followUpTip,
+            provider: recovery.provider,
+            model: recovery.model,
+            isRecovery: true,
+          }),
+        },
+      });
+
+      recoveryTurn = {
+        id: recoveryLog.id,
+        role: 'tutor',
+        mode: 'recovery',
+        text: recovery.reply,
+        examples: recovery.examples,
+        practiceQuestions: recovery.practiceQuestions,
+        notesInsights: recovery.notesInsights,
+        followUpTip: recovery.followUpTip,
+        provider: recovery.provider,
+        model: recovery.model,
+        isRecovery: true,
+        createdAt: recoveryLog.createdAt.toISOString(),
+      };
+    }
+
+    res.json({ success: true, feedback, recoveryTurn });
   }),
 );
 

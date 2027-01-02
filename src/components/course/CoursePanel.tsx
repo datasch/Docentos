@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { LucideIcon, Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next'
 
-export type PanelTabId = 'syllabus' | 'resources' | 'notes' | 'mentorship' | 'sessions';
+export type PanelTabId = 'syllabus' | 'resources' | 'notes' | 'tutor' | 'mentorship' | 'sessions';
 
 interface PanelTab {
   id: PanelTabId;
