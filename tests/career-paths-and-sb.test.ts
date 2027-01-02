@@ -26,6 +26,7 @@ import {
 import {
   AVERSON_LESSON_GUIDES,
   AVERSON_QUIZZES_BY_PHASE,
+  AVERSON_YOUTUBE_VIDEOS,
 } from '../server/aversonVeterinariaContent.js';
 import { isDriveVideo, isReadingLesson, supportsPlaybackTracking } from '../src/lib/videoParser.js';
 
@@ -314,6 +315,7 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
   assert.equal(AVERSON_COURSE_ID, 'course-averson-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_CAREER_SLUG, 'averson-medicina-veterinaria-unmsm-unfv');
   assert.equal(AVERSON_VETERINARIA_PHASES.length, 6);
+  const seenVideoIds = new Set<string>();
   for (const phase of AVERSON_VETERINARIA_PHASES) {
     assert.ok(phase.lessons.length >= 3, `phase ${phase.order} should have lessons`);
     assert.ok(phase.activities.length >= 1, `phase ${phase.order} should have activities`);
@@ -321,6 +323,23 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
       const key = `vet-phase-${phase.order}-lesson-${idx + 1}`;
       const guide = AVERSON_LESSON_GUIDES[key];
       assert.ok(guide && guide.length >= 400, `missing or short guide for ${key}`);
+      const yt = AVERSON_YOUTUBE_VIDEOS[key];
+      assert.ok(yt, `missing YouTube video for ${key}`);
+      assert.match(yt.videoId, /^[A-Za-z0-9_-]{11}$/, `invalid YouTube ID for ${key}`);
+      assert.ok(!seenVideoIds.has(yt.videoId), `duplicate YouTube ID ${yt.videoId}`);
+      seenVideoIds.add(yt.videoId);
+      assert.ok(yt.durationSeconds >= 180, `video too short for ${key}`);
+      assert.equal(isDriveVideo({ source: 'YOUTUBE', mimeType: 'video/youtube', driveFileId: yt.videoId }), false);
+      assert.equal(
+        supportsPlaybackTracking({
+          source: 'YOUTUBE',
+          provider: 'youtube',
+          mimeType: 'video/youtube',
+          driveFileId: yt.videoId,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${yt.videoId}`,
+        }),
+        true,
+      );
     });
     const quiz = AVERSON_QUIZZES_BY_PHASE[phase.order];
     assert.equal(quiz?.length, 5, `phase ${phase.order} should have 5 quiz questions`);
@@ -330,6 +349,7 @@ test('AVERSON private Veterinaria course defines 6 full UNMSM/UNFV phases', () =
       assert.ok(q.explanation.trim().length > 10, `missing explanation in ${q.id}`);
     }
   }
+  assert.equal(seenVideoIds.size, 26);
   assert.equal(isDriveVideo({ driveFileId: 'vet-phase-1-lesson-1', mimeType: 'text/markdown' }), false);
   assert.equal(isDriveVideo({ driveFileId: 'vet-phase-1-lesson-1', mimeType: 'text/html' }), false);
   assert.equal(isReadingLesson({ mimeType: 'text/markdown' }), true);

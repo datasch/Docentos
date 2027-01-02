@@ -12,6 +12,18 @@ cuando alcance su primera versión estable.
 - Recuperar la variante `arm64` de las imágenes sobre runners ARM nativos, si
   algún despliegue llega a necesitarla.
 
+## [2.3.4] - 2027-01-01
+
+**No migra el esquema de base de datos.**
+
+### Added
+
+- **26 clases reales en video de YouTube en español para Medicina Veterinaria (`server/aversonVeterinariaContent.ts`).** Cada una de las 26 lecciones (Fases 1 a 6, nivel preuniversitario UNMSM Área C / UNFV) ahora incluye un video real público, embebible y verificado vía YouTube `oembed` (`source: 'YOUTUBE'`, `mimeType: 'video/youtube'`, duración real de `4:03` a `1:16:42`, sin duplicados), conservando las guías de estudio y los 6 exámenes por fase.
+
+### Changed
+
+- **Auto-actualización en producción (`server.ts`).** `GET /api/careers` y `GET /api/courses/:courseId` actualizan automáticamente las 26 lecciones de `course-averson-veterinaria-unmsm-unfv` cuando detectan que aún no están migradas a `source: 'YOUTUBE'`.
+
 ## [2.3.3] - 2027-01-01
 
 **No migra el esquema de base de datos.**

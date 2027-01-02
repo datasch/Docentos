@@ -869,3 +869,196 @@ export const AVERSON_QUIZZES_BY_PHASE: Record<number, QuizQuestion[]> = {
     },
   ],
 };
+
+export interface AversonYouTubeVideo {
+  videoId: string;
+  duration: string;
+  durationSeconds: number;
+  videoTitle: string;
+  channel: string;
+}
+
+export const AVERSON_YOUTUBE_VIDEOS: Record<string, AversonYouTubeVideo> = {
+  "vet-phase-1-lesson-1": {
+    videoId: "mgpYdaI5y1k",
+    duration: "6:47",
+    durationSeconds: 407,
+    videoTitle: "EL MEJOR CONSEJO PARA INGRESAR A LA UNIVERSIDAD UNMSM UNI PUCP UNALM UNFV 99.9% EFECTIVO",
+    channel: "Trinotrix",
+  },
+  "vet-phase-1-lesson-2": {
+    videoId: "JUcl3Wah9Jo",
+    duration: "17:12",
+    durationSeconds: 1032,
+    videoTitle: "COMPRENSIÓN DE LECTURA: EL TEMA",
+    channel: "APTITUD VERBAL CON PEPE RIOS",
+  },
+  "vet-phase-1-lesson-3": {
+    videoId: "Q_AU0o_D4Ug",
+    duration: "35:43",
+    durationSeconds: 2143,
+    videoTitle: "📚 𝑹𝑨𝒁𝑶𝑵𝑨𝑴𝑰𝑬𝑵𝑻𝑶 𝑽𝑬𝑹𝑩𝑨𝑳 🔹 𝑷𝒍𝒂𝒏 𝒅𝒆 𝒓𝒆𝒅𝒂𝒄𝒄𝒊ó𝒏 🔸",
+    channel: "Academia Vonex",
+  },
+  "vet-phase-1-lesson-4": {
+    videoId: "UyntygVLvfg",
+    duration: "4:04",
+    durationSeconds: 244,
+    videoTitle: "VERDADES Y MENTIRAS | RAZONAMIENTO MATEMÁTICO",
+    channel: "Juan Meneses - RM",
+  },
+  "vet-phase-2-lesson-1": {
+    videoId: "3eYwW4sDlxM",
+    duration: "4:57",
+    durationSeconds: 297,
+    videoTitle: "RAZONES Y PROPORCIONES Ejercicio 1 Super facil - Para principiantes",
+    channel: "Daniel Carreón",
+  },
+  "vet-phase-2-lesson-2": {
+    videoId: "qqrpD7-TtYA",
+    duration: "15:02",
+    durationSeconds: 902,
+    videoTitle: "LOGARITMOS | TEORÍA COMPLETA | ÁLGEBRA CON LALO",
+    channel: "Álgebra con LALO",
+  },
+  "vet-phase-2-lesson-3": {
+    videoId: "a8HM8KRm5bc",
+    duration: "35:53",
+    durationSeconds: 2153,
+    videoTitle: "TRIANGULOS GEOMETRÍA (EJERCICIOS RESUELTOS-TEMA 3) Parte 1 (NIVEL INTERMEDIO-AVANZADO)",
+    channel: "Trinotrix",
+  },
+  "vet-phase-2-lesson-4": {
+    videoId: "Bejsscaz4Eg",
+    duration: "13:15",
+    durationSeconds: 795,
+    videoTitle: "Razones Trigonométricas de Ángulos Notables I",
+    channel: "Mundo Math",
+  },
+  "vet-phase-3-lesson-1": {
+    videoId: "I_LYJXrjtVI",
+    duration: "12:19",
+    durationSeconds: 739,
+    videoTitle: "Biomoléculas Carbohidratos, Lípidos y Proteínas",
+    channel: "Es Ciencia",
+  },
+  "vet-phase-3-lesson-2": {
+    videoId: "8BvKQPoZs5M",
+    duration: "41:51",
+    durationSeconds: 2511,
+    videoTitle: "SEMANA 7 CEPRE- UNSCH Respiración celular",
+    channel: "Biolocuras",
+  },
+  "vet-phase-3-lesson-3": {
+    videoId: "mYcznTcpKdU",
+    duration: "15:49",
+    durationSeconds: 949,
+    videoTitle: "Leyes de Mendel",
+    channel: "Es Ciencia",
+  },
+  "vet-phase-3-lesson-4": {
+    videoId: "8t84ETH_tk8",
+    duration: "9:53",
+    durationSeconds: 593,
+    videoTitle: "Cómo funciona DE VERDAD el sistema inmunitario",
+    channel: "En Pocas Palabras – Kurzgesagt",
+  },
+  "vet-phase-3-lesson-5": {
+    videoId: "ujcAIJYqSmI",
+    duration: "25:38",
+    durationSeconds: 1538,
+    videoTitle: "EL REINO ANIMAL, COMO SE CLASIFICAN, VETEBRADOS, INVERTEBRADOS, PORIFEROS, ANELIDOS, CNIDARIOS, ETC.",
+    channel: "ARRIBA LA CIENCIA",
+  },
+  "vet-phase-3-lesson-6": {
+    videoId: "ETle6KejZ0M",
+    duration: "4:11",
+    durationSeconds: 251,
+    videoTitle: "Ciclos Biogeoquímicos: explicación fácil y ejemplos",
+    channel: "Ciencia Divertida",
+  },
+  "vet-phase-4-lesson-1": {
+    videoId: "nQLUulHuam0",
+    duration: "17:22",
+    durationSeconds: 1042,
+    videoTitle: "✅CONFIGURACIÓN ELECTRÓNICA con NÚMEROS CUÁNTICOS [𝙈𝙚𝙟𝙤𝙧 𝙀𝙭𝙥𝙡𝙞𝙘𝙖𝙘𝙞ó𝙣 😎​🫵​💯​] Química",
+    channel: "Profesor Particular Puebla",
+  },
+  "vet-phase-4-lesson-2": {
+    videoId: "xfvuQSJD2HM",
+    duration: "4:04",
+    durationSeconds: 244,
+    videoTitle: "🧪 Tipos de Enlaces Químicos. Iónico, Covalente y Metálico",
+    channel: "Lallett",
+  },
+  "vet-phase-4-lesson-3": {
+    videoId: "CNLredb9KlY",
+    duration: "5:54",
+    durationSeconds: 354,
+    videoTitle: "💥 Calcular Molaridad ⚗️ [Fácil y Rápido] | QUÍMICA |",
+    channel: "A Cierta Ciencia",
+  },
+  "vet-phase-4-lesson-4": {
+    videoId: "qkPVakX3Kto",
+    duration: "5:41",
+    durationSeconds: 341,
+    videoTitle: "¿Qué es y por qué ocurre la hibridación?",
+    channel: "Al fin entendí",
+  },
+  "vet-phase-5-lesson-1": {
+    videoId: "ioDvRKsjy8o",
+    duration: "33:52",
+    durationSeconds: 2032,
+    videoTitle: "Leyes de Newton-Diagrama de Fuerzas (Semana 5-Pre San Marcos)",
+    channel: "Física PRE",
+  },
+  "vet-phase-5-lesson-2": {
+    videoId: "Bvfn6eUhUAc",
+    duration: "5:05",
+    durationSeconds: 305,
+    videoTitle: "Las Leyes de la Termodinámica en 5 Minutos",
+    channel: "QuantumFracture",
+  },
+  "vet-phase-5-lesson-3": {
+    videoId: "H_O1TOAVNVI",
+    duration: "1:16:42",
+    durationSeconds: 4602,
+    videoTitle: "LENGUAJE 📚 Acentuación general 📢[CICLO FREE]",
+    channel: "Academia Grupo Ciencias",
+  },
+  "vet-phase-5-lesson-4": {
+    videoId: "r2Si8FHs_2s",
+    duration: "4:54",
+    durationSeconds: 294,
+    videoTitle: "La Cultura Chavín en 5 minutos | Culturas Peruanas | Culturas Preincas | Historia del Perú",
+    channel: "PROYECTO PANACA",
+  },
+  "vet-phase-5-lesson-5": {
+    videoId: "TevQMMRbtZs",
+    duration: "13:07",
+    durationSeconds: 787,
+    videoTitle: "✅ EXAMEN ADMISION REPASO PRE SAN MARCOS 2020-2: ECONOMÍA Y CÍVICA #DECO #ADMISION #SANMARCOS #UNMSM",
+    channel: "REPASO SAN MARCOS",
+  },
+  "vet-phase-6-lesson-1": {
+    videoId: "JZPBJlxudwM",
+    duration: "37:57",
+    durationSeconds: 2277,
+    videoTitle: "Solucionario admisión San Marcos- Ciencias e Ingeniería ( 2026-II)",
+    channel: "Física PRE",
+  },
+  "vet-phase-6-lesson-2": {
+    videoId: "-CZoMtVHa8w",
+    duration: "9:54",
+    durationSeconds: 594,
+    videoTitle: "EXAMEN DE ADMISIÓN UNFV 2021 - II 🧐  |  SERIES ESPECIALES 🔥",
+    channel: "INFINITY MATH",
+  },
+  "vet-phase-6-lesson-3": {
+    videoId: "Y0MKNAAAv9M",
+    duration: "4:03",
+    durationSeconds: 243,
+    videoTitle: "Cómo REDUCIR la ANSIEDAD y el ESTRÉS antes de un examen",
+    channel: "educalive",
+  },
+};

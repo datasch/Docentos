@@ -12,7 +12,11 @@
  *    con `passwordHash: null` para que active su cuenta vía SSO o restablecimiento.
  */
 import { prisma } from './prisma.js';
-import { AVERSON_LESSON_GUIDES, AVERSON_QUIZZES_BY_PHASE } from './aversonVeterinariaContent.js';
+import {
+  AVERSON_LESSON_GUIDES,
+  AVERSON_QUIZZES_BY_PHASE,
+  AVERSON_YOUTUBE_VIDEOS,
+} from './aversonVeterinariaContent.js';
 
 export const AVERSON_EMAIL = 'aversonjzn@gmail.com';
 export const AVERSON_ALLOWED_EMAILS = ['aversonjzn@gmail.com', 'averson@giantucchi.com'] as const;
@@ -494,34 +498,44 @@ export async function provisionAversonVeterinariaCourse(actorUserId?: string | n
       const existingLesson = await prisma.videoDriveLink.findFirst({
         where: { moduleId: mod.id, order: lOrder },
       });
-      const driveFileId = `vet-phase-${phase.order}-lesson-${lOrder}`;
-      const fullGuide = AVERSON_LESSON_GUIDES[driveFileId] || lesson.description;
-      if (existingLesson) {
-        await prisma.videoDriveLink.update({
-          where: { id: existingLesson.id },
-          data: {
-            driveFileId,
+      const lessonKey = `vet-phase-${phase.order}-lesson-${lOrder}`;
+      const fullGuide = AVERSON_LESSON_GUIDES[lessonKey] || lesson.description;
+      const yt = AVERSON_YOUTUBE_VIDEOS[lessonKey];
+      const videoData = yt
+        ? {
+            driveFileId: yt.videoId,
+            title: lesson.title,
+            description: fullGuide,
+            duration: yt.duration,
+            mediaDurationSeconds: yt.durationSeconds,
+            mediaDurationSource: 'YOUTUBE',
+            mimeType: 'video/youtube',
+            embedUrl: `https://www.youtube-nocookie.com/embed/${yt.videoId}`,
+            source: 'YOUTUBE' as const,
+            order: lOrder,
+          }
+        : {
+            driveFileId: lessonKey,
             title: lesson.title,
             description: fullGuide,
             duration: lesson.duration,
+            mediaDurationSeconds: null,
+            mediaDurationSource: null,
             mimeType: 'text/markdown',
             embedUrl: lesson.referenceUrl,
-            source: 'EXTERNAL_URL',
+            source: 'EXTERNAL_URL' as const,
             order: lOrder,
-          },
+          };
+      if (existingLesson) {
+        await prisma.videoDriveLink.update({
+          where: { id: existingLesson.id },
+          data: videoData,
         });
       } else {
         await prisma.videoDriveLink.create({
           data: {
             moduleId: mod.id,
-            driveFileId,
-            title: lesson.title,
-            description: fullGuide,
-            duration: lesson.duration,
-            mimeType: 'text/markdown',
-            embedUrl: lesson.referenceUrl,
-            source: 'EXTERNAL_URL',
-            order: lOrder,
+            ...videoData,
           },
         });
       }

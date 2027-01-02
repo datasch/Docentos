@@ -1215,7 +1215,7 @@ app.get(
     ) {
       const [staleLessons, quizRows] = await Promise.all([
         prisma.videoDriveLink.count({
-          where: { module: { courseId: AVERSON_COURSE_ID }, mimeType: { not: 'text/markdown' } },
+          where: { module: { courseId: AVERSON_COURSE_ID }, source: { not: 'YOUTUBE' } },
         }),
         prisma.moduleQuiz.count({
           where: { module: { courseId: AVERSON_COURSE_ID } },
@@ -7420,7 +7420,7 @@ app.get(
       );
       const [staleLessons, quizRows] = await Promise.all([
         prisma.videoDriveLink.count({
-          where: { module: { courseId: AVERSON_COURSE_ID }, mimeType: { not: 'text/markdown' } },
+          where: { module: { courseId: AVERSON_COURSE_ID }, source: { not: 'YOUTUBE' } },
         }),
         prisma.moduleQuiz.count({
           where: { module: { courseId: AVERSON_COURSE_ID } },
