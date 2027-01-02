@@ -38,9 +38,20 @@ test('serializeAttemptPayload and parseStoredAttemptPayload support legacy and r
   assert.deepEqual(rotated.questionIds, ['q6', 'q7']);
 });
 
-test('Veterinaria course has 15 unique valid questions per phase (90 total) and fixed lesson 1.2 video', () => {
-  assert.equal(AVERSON_YOUTUBE_VIDEOS['vet-phase-1-lesson-2'].videoId, '2tHAApKqumc');
-  assert.notEqual(AVERSON_YOUTUBE_VIDEOS['vet-phase-1-lesson-2'].videoId, 'JUcl3Wah9Jo');
+test('Veterinaria course has 15 unique valid questions per phase (90 total) and AV1/VP9 videos', () => {
+  assert.equal(AVERSON_YOUTUBE_VIDEOS['vet-phase-1-lesson-2'].videoId, 'UmGa5EVHrr4');
+  const blockedH264Only = new Set([
+    'JUcl3Wah9Jo',
+    '2tHAApKqumc',
+    'Q_AU0o_D4Ug',
+    '8BvKQPoZs5M',
+    'TevQMMRbtZs',
+    '-CZoMtVHa8w',
+    'Y0MKNAAAv9M',
+  ]);
+  for (const [key, entry] of Object.entries(AVERSON_YOUTUBE_VIDEOS)) {
+    assert.ok(!blockedH264Only.has(entry.videoId), `lesson ${key} must not use H.264-only video ${entry.videoId}`);
+  }
 
   const seenIds = new Set<string>();
   let total = 0;

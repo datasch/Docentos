@@ -1227,7 +1227,14 @@ app.get(
         prisma.videoDriveLink.count({
           where: {
             module: { courseId: AVERSON_COURSE_ID },
-            OR: [{ source: { not: 'YOUTUBE' } }, { driveFileId: 'JUcl3Wah9Jo' }],
+            OR: [
+              { source: { not: 'YOUTUBE' } },
+              {
+                driveFileId: {
+                  in: ['JUcl3Wah9Jo', '2tHAApKqumc', 'Q_AU0o_D4Ug', '8BvKQPoZs5M', 'TevQMMRbtZs', '-CZoMtVHa8w', 'Y0MKNAAAv9M'],
+                },
+              },
+            ],
           },
         }),
         prisma.moduleQuiz.findMany({
@@ -7559,7 +7566,14 @@ app.get(
         prisma.videoDriveLink.count({
           where: {
             module: { courseId: AVERSON_COURSE_ID },
-            OR: [{ source: { not: 'YOUTUBE' } }, { driveFileId: 'JUcl3Wah9Jo' }],
+            OR: [
+              { source: { not: 'YOUTUBE' } },
+              {
+                driveFileId: {
+                  in: ['JUcl3Wah9Jo', '2tHAApKqumc', 'Q_AU0o_D4Ug', '8BvKQPoZs5M', 'TevQMMRbtZs', '-CZoMtVHa8w', 'Y0MKNAAAv9M'],
+                },
+              },
+            ],
           },
         }),
         prisma.moduleQuiz.findMany({
